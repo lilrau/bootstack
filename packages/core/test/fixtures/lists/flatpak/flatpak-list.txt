@@ -1,0 +1,12 @@
+Flatseal	com.github.tchx84.Flatseal	2.4.1	stable	system
+Mesa	org.freedesktop.Platform.GL.default	26.2.8	25.08	system
+Mesa (Extra)	org.freedesktop.Platform.GL.default	26.2.8	25.08-extra	system
+Mesa	org.freedesktop.Platform.GL.default	26.2.8	26.08	system
+Mesa (Extra)	org.freedesktop.Platform.GL.default	26.2.8	26.08-extra	system
+Intel VAAPI driver	org.freedesktop.Platform.VAAPI.Intel		25.08	system
+Intel VAAPI driver	org.freedesktop.Platform.VAAPI.Intel		26.08	system
+Codecs Extra Extension	org.freedesktop.Platform.codecs-extra		25.08-extra	system
+Codecs Extra Extension	org.freedesktop.Platform.codecs-extra		26.08-extra	system
+Calculator	org.gnome.Calculator	51.1	stable	system
+GNOME Application Platform version 50	org.gnome.Platform		50	system
+GNOME Application Platform version 51	org.gnome.Platform		51	system

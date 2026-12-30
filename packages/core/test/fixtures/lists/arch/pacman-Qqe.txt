@@ -1,0 +1,15 @@
+base
+base-devel
+downgrade
+fd
+firefox
+git
+htop
+jq
+neovim
+ripgrep
+tmux
+vim
+yay-bin
+yay-bin-debug
+zsh

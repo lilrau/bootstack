@@ -1,0 +1,1236 @@
+{
+  "apps": {
+    "firefox": {
+      "symbol": "firefox",
+      "light": "#e66633",
+      "dark": "#ff7139"
+    },
+    "chromium": {
+      "symbol": "own-chromium",
+      "light": "#4285f4",
+      "dark": "#4285f4"
+    },
+    "chrome": {
+      "symbol": "googlechrome",
+      "light": "#4285f4",
+      "dark": "#4285f4"
+    },
+    "brave": {
+      "symbol": "brave",
+      "light": "#f6522a",
+      "dark": "#fb542b"
+    },
+    "vivaldi": {
+      "symbol": "vivaldi",
+      "light": "#ef3939",
+      "dark": "#ef3939"
+    },
+    "edge": {
+      "symbol": "own-edge",
+      "light": "#0078d7",
+      "dark": "#0078d7"
+    },
+    "librewolf": {
+      "symbol": "librewolf",
+      "light": "#0094db",
+      "dark": "#00acff"
+    },
+    "zen-browser": {
+      "symbol": "zenbrowser",
+      "light": "#e3664c",
+      "dark": "#f76f53"
+    },
+    "tor-browser": {
+      "symbol": "torbrowser",
+      "light": "#7d4698",
+      "dark": "#85519e"
+    },
+    "git": {
+      "symbol": "git",
+      "light": "#f03c2e",
+      "dark": "#f03c2e"
+    },
+    "git-lfs": {
+      "symbol": "gitlfs",
+      "light": "#f64935",
+      "dark": "#f64935"
+    },
+    "github-cli": {
+      "symbol": "github",
+      "light": "#181717",
+      "dark": null
+    },
+    "build-tools": {
+      "symbol": "cplusplus",
+      "light": "#00599c",
+      "dark": "#1a6aa6"
+    },
+    "cmake": {
+      "symbol": "cmake",
+      "light": "#064f8c",
+      "dark": "#2e6b9e"
+    },
+    "clang": {
+      "symbol": "llvm",
+      "light": "#262d3a",
+      "dark": null
+    },
+    "nodejs": {
+      "symbol": "nodedotjs",
+      "light": "#5d9d4c",
+      "dark": "#5fa04e"
+    },
+    "nvm": {
+      "symbol": "nvm",
+      "light": "#9c8d30",
+      "dark": "#f4dd4b"
+    },
+    "pnpm": {
+      "symbol": "pnpm",
+      "light": "#ca781a",
+      "dark": "#f69220"
+    },
+    "bun": {
+      "symbol": "bun",
+      "light": "#000000",
+      "dark": null
+    },
+    "deno": {
+      "symbol": "deno",
+      "light": "#000000",
+      "dark": null
+    },
+    "python": {
+      "symbol": "python",
+      "light": "#3776ab",
+      "dark": "#3776ab"
+    },
+    "pipx": {
+      "symbol": "pipx",
+      "light": "#1b9e69",
+      "dark": "#2cffaa"
+    },
+    "uv": {
+      "symbol": "uv",
+      "light": "#d159db",
+      "dark": "#de5fe9"
+    },
+    "pyenv": {
+      "symbol": "own-pyenv",
+      "light": "#549b34",
+      "dark": "#549b34"
+    },
+    "go": {
+      "symbol": "go",
+      "light": "#0098be",
+      "dark": "#00add8"
+    },
+    "rust": {
+      "symbol": "rust",
+      "light": "#000000",
+      "dark": null
+    },
+    "java": {
+      "symbol": "openjdk",
+      "light": "#000000",
+      "dark": null
+    },
+    "maven": {
+      "symbol": "apachemaven",
+      "light": "#c71a36",
+      "dark": "#c71a36"
+    },
+    "sdkman": {
+      "symbol": "own-sdkman",
+      "light": "#fb2127",
+      "dark": "#fb2127"
+    },
+    "php": {
+      "symbol": "php",
+      "light": "#777bb4",
+      "dark": "#777bb4"
+    },
+    "composer": {
+      "symbol": "composer",
+      "light": "#885630",
+      "dark": "#8d5d38"
+    },
+    "ruby": {
+      "symbol": "ruby",
+      "light": "#cc342d",
+      "dark": "#cc342d"
+    },
+    "dotnet": {
+      "symbol": "dotnet",
+      "light": "#512bd4",
+      "dark": "#6d4ddb"
+    },
+    "elixir": {
+      "symbol": "elixir",
+      "light": "#8847b9",
+      "dark": "#8847b9"
+    },
+    "mise": {
+      "symbol": "own-mise",
+      "light": null,
+      "dark": null
+    },
+    "meld": {
+      "symbol": "own-meld",
+      "light": "#cc7828",
+      "dark": "#ff9632"
+    },
+    "gitkraken": {
+      "symbol": "gitkraken",
+      "light": "#179287",
+      "dark": "#179287"
+    },
+    "postman": {
+      "symbol": "postman",
+      "light": "#eb6333",
+      "dark": "#ff6c37"
+    },
+    "insomnia": {
+      "symbol": "insomnia",
+      "light": "#4000bf",
+      "dark": "#794dd2"
+    },
+    "bruno": {
+      "symbol": "bruno",
+      "light": "#b98131",
+      "dark": "#f4aa41"
+    },
+    "claude-code": {
+      "symbol": "claudecode",
+      "light": "#d07254",
+      "dark": "#d97757"
+    },
+    "opencode": {
+      "symbol": "opencode",
+      "light": "#000000",
+      "dark": null
+    },
+    "ollama": {
+      "symbol": "ollama",
+      "light": "#000000",
+      "dark": null
+    },
+    "curl": {
+      "symbol": "curl",
+      "light": "#073551",
+      "dark": null
+    },
+    "wget": {
+      "symbol": "gnu",
+      "light": "#a42e2b",
+      "dark": "#ad4340"
+    },
+    "fd": {
+      "symbol": "own-fd",
+      "light": "#0197bd",
+      "dark": "#01ccff"
+    },
+    "bat": {
+      "symbol": "bat",
+      "light": "#31369e",
+      "dark": "#5a5eb1"
+    },
+    "eza": {
+      "symbol": "own-eza",
+      "light": "#a88931",
+      "dark": "#f7c948"
+    },
+    "fzf": {
+      "symbol": "own-fzf",
+      "light": "#fd0069",
+      "dark": "#fd0069"
+    },
+    "zoxide": {
+      "symbol": "own-zoxide",
+      "light": null,
+      "dark": null
+    },
+    "jq": {
+      "symbol": "own-jq",
+      "light": null,
+      "dark": null
+    },
+    "htop": {
+      "symbol": "htop",
+      "light": "#009020",
+      "dark": "#009020"
+    },
+    "btop": {
+      "symbol": "own-btop",
+      "light": "#ff0000",
+      "dark": "#ff0000"
+    },
+    "fastfetch": {
+      "symbol": "own-fastfetch",
+      "light": "#3292d2",
+      "dark": "#3498db"
+    },
+    "lazygit": {
+      "symbol": "own-lazygit",
+      "light": "#333333",
+      "dark": null
+    },
+    "httpie": {
+      "symbol": "httpie",
+      "light": "#519a62",
+      "dark": "#73dc8c"
+    },
+    "archive-tools": {
+      "symbol": "own-archive-tools",
+      "light": null,
+      "dark": null
+    },
+    "rsync": {
+      "symbol": "own-rsync",
+      "light": null,
+      "dark": null
+    },
+    "rclone": {
+      "symbol": "rclone",
+      "light": "#3f79ad",
+      "dark": "#3f79ad"
+    },
+    "yazi": {
+      "symbol": "own-yazi",
+      "light": "#d47530",
+      "dark": "#f68838"
+    },
+    "midnight-commander": {
+      "symbol": "own-midnight-commander",
+      "light": "#010191",
+      "dark": "#5c5cb9"
+    },
+    "atuin": {
+      "symbol": "own-atuin",
+      "light": null,
+      "dark": null
+    },
+    "stow": {
+      "symbol": "gnu",
+      "light": "#a42e2b",
+      "dark": "#ad4340"
+    },
+    "chezmoi": {
+      "symbol": "own-chezmoi",
+      "light": "#284feb",
+      "dark": "#3156ec"
+    },
+    "just": {
+      "symbol": "just",
+      "light": "#000000",
+      "dark": null
+    },
+    "direnv": {
+      "symbol": "own-direnv",
+      "light": "#219bad",
+      "dark": "#27b9ce"
+    },
+    "shellcheck": {
+      "symbol": "own-shellcheck",
+      "light": null,
+      "dark": null
+    },
+    "vscode": {
+      "symbol": "own-vscode",
+      "light": "#007acc",
+      "dark": "#007acc"
+    },
+    "vscodium": {
+      "symbol": "vscodium",
+      "light": "#2f80ed",
+      "dark": "#2f80ed"
+    },
+    "cursor": {
+      "symbol": "cursor",
+      "light": "#000000",
+      "dark": null
+    },
+    "zed": {
+      "symbol": "zedindustries",
+      "light": "#084ccf",
+      "dark": "#215ed4"
+    },
+    "neovim": {
+      "symbol": "neovim",
+      "light": "#559e42",
+      "dark": "#57a143"
+    },
+    "vim": {
+      "symbol": "vim",
+      "light": "#019733",
+      "dark": "#019733"
+    },
+    "emacs": {
+      "symbol": "gnuemacs",
+      "light": "#7f5ab6",
+      "dark": "#7f5ab6"
+    },
+    "helix": {
+      "symbol": "helix",
+      "light": "#281733",
+      "dark": null
+    },
+    "micro": {
+      "symbol": "own-micro",
+      "light": "#2e3192",
+      "dark": "#5c5eaa"
+    },
+    "sublime-text": {
+      "symbol": "sublimetext",
+      "light": "#cc7a00",
+      "dark": "#ff9800"
+    },
+    "kate": {
+      "symbol": "own-kate",
+      "light": "#1d8ff0",
+      "dark": "#1f98ff"
+    },
+    "geany": {
+      "symbol": "own-geany",
+      "light": "#a98a00",
+      "dark": "#c4a000"
+    },
+    "intellij-idea": {
+      "symbol": "intellijidea",
+      "light": "#000000",
+      "dark": null
+    },
+    "pycharm": {
+      "symbol": "pycharm",
+      "light": "#000000",
+      "dark": null
+    },
+    "webstorm": {
+      "symbol": "webstorm",
+      "light": "#000000",
+      "dark": null
+    },
+    "jetbrains-toolbox": {
+      "symbol": "jetbrains",
+      "light": "#000000",
+      "dark": null
+    },
+    "android-studio": {
+      "symbol": "androidstudio",
+      "light": "#2c9e5f",
+      "dark": "#3ddc84"
+    },
+    "zsh": {
+      "symbol": "zsh",
+      "light": "#f15a24",
+      "dark": "#f15a24"
+    },
+    "zsh-plugins": {
+      "symbol": "own-zsh-plugins",
+      "light": null,
+      "dark": null
+    },
+    "oh-my-zsh": {
+      "symbol": "own-oh-my-zsh",
+      "light": null,
+      "dark": null
+    },
+    "fish": {
+      "symbol": "fishshell",
+      "light": "#2ba22b",
+      "dark": "#34c534"
+    },
+    "nushell": {
+      "symbol": "nushell",
+      "light": "#4e9a06",
+      "dark": "#4e9a06"
+    },
+    "starship": {
+      "symbol": "starship",
+      "light": "#dd0b78",
+      "dark": "#dd0b78"
+    },
+    "tmux": {
+      "symbol": "tmux",
+      "light": "#18a31b",
+      "dark": "#1bb91f"
+    },
+    "zellij": {
+      "symbol": "own-zellij",
+      "light": null,
+      "dark": "#7d9ebd"
+    },
+    "alacritty": {
+      "symbol": "alacritty",
+      "light": "#e56601",
+      "dark": "#f46d01"
+    },
+    "kitty": {
+      "symbol": "kitty",
+      "light": "#000000",
+      "dark": null
+    },
+    "wezterm": {
+      "symbol": "wezterm",
+      "light": "#4e49ee",
+      "dark": "#524dee"
+    },
+    "ghostty": {
+      "symbol": "ghostty",
+      "light": "#3551f3",
+      "dark": "#3551f3"
+    },
+    "foot": {
+      "symbol": "own-foot",
+      "light": "#282828",
+      "dark": null
+    },
+    "warp": {
+      "symbol": "warp",
+      "light": "#0194e6",
+      "dark": "#01a4ff"
+    },
+    "terminator": {
+      "symbol": "own-terminator",
+      "light": "#920503",
+      "dark": "#ae4645"
+    },
+    "jetbrains-mono": {
+      "symbol": "jetbrains",
+      "light": "#000000",
+      "dark": null
+    },
+    "docker": {
+      "symbol": "docker",
+      "light": "#6172ff",
+      "dark": "#6172ff"
+    },
+    "podman": {
+      "symbol": "podman",
+      "light": "#892ca0",
+      "dark": "#9541aa"
+    },
+    "podman-desktop": {
+      "symbol": "podman",
+      "light": "#892ca0",
+      "dark": "#9541aa"
+    },
+    "distrobox": {
+      "symbol": "distrobox",
+      "light": "#4f433c",
+      "dark": null
+    },
+    "lazydocker": {
+      "symbol": "own-lazydocker",
+      "light": "#678fc7",
+      "dark": "#75a2e2"
+    },
+    "kubectl": {
+      "symbol": "kubernetes",
+      "light": "#326ce5",
+      "dark": "#326ce5"
+    },
+    "helm": {
+      "symbol": "helm",
+      "light": "#0f1689",
+      "dark": "#5c61af"
+    },
+    "k9s": {
+      "symbol": "own-k9s",
+      "light": "#2a56f6",
+      "dark": "#2a56f6"
+    },
+    "minikube": {
+      "symbol": "own-minikube",
+      "light": "#326ce5",
+      "dark": "#326ce5"
+    },
+    "terraform": {
+      "symbol": "terraform",
+      "light": "#844fba",
+      "dark": "#844fba"
+    },
+    "opentofu": {
+      "symbol": "opentofu",
+      "light": "#a38c0f",
+      "dark": "#ffda18"
+    },
+    "ansible": {
+      "symbol": "ansible",
+      "light": "#ee0000",
+      "dark": "#ee0000"
+    },
+    "aws-cli": {
+      "symbol": "own-aws-cli",
+      "light": "#cc7a00",
+      "dark": "#ff9900"
+    },
+    "gcloud": {
+      "symbol": "googlecloud",
+      "light": "#4285f4",
+      "dark": "#4285f4"
+    },
+    "virt-manager": {
+      "symbol": "own-virt-manager",
+      "light": "#773747",
+      "dark": null
+    },
+    "gnome-boxes": {
+      "symbol": "own-gnome-boxes",
+      "light": "#3584e4",
+      "dark": "#3584e4"
+    },
+    "virtualbox": {
+      "symbol": "virtualbox",
+      "light": "#2f61b4",
+      "dark": "#3364b6"
+    },
+    "nginx": {
+      "symbol": "nginx",
+      "light": "#009639",
+      "dark": "#009639"
+    },
+    "caddy": {
+      "symbol": "caddy",
+      "light": "#1f88c0",
+      "dark": "#1f88c0"
+    },
+    "postgresql": {
+      "symbol": "postgresql",
+      "light": "#4169e1",
+      "dark": "#4169e1"
+    },
+    "mariadb": {
+      "symbol": "mariadb",
+      "light": "#003545",
+      "dark": null
+    },
+    "redis": {
+      "symbol": "redis",
+      "light": "#ff4438",
+      "dark": "#ff4438"
+    },
+    "valkey": {
+      "symbol": "own-valkey",
+      "light": "#6983ff",
+      "dark": "#6983ff"
+    },
+    "sqlite": {
+      "symbol": "sqlite",
+      "light": "#003b57",
+      "dark": "#426e83"
+    },
+    "dbeaver": {
+      "symbol": "dbeaver",
+      "light": "#382923",
+      "dark": null
+    },
+    "beekeeper-studio": {
+      "symbol": "beekeeperstudio",
+      "light": "#a08a26",
+      "dark": "#fad83b"
+    },
+    "pgadmin": {
+      "symbol": "own-pgadmin",
+      "light": "#336791",
+      "dark": "#376a93"
+    },
+    "sqlitebrowser": {
+      "symbol": "own-sqlitebrowser",
+      "light": null,
+      "dark": null
+    },
+    "mongodb-compass": {
+      "symbol": "mongodb",
+      "light": "#469f47",
+      "dark": "#47a248"
+    },
+    "redis-insight": {
+      "symbol": "redis",
+      "light": "#ff4438",
+      "dark": "#ff4438"
+    },
+    "discord": {
+      "symbol": "discord",
+      "light": "#5865f2",
+      "dark": "#5865f2"
+    },
+    "vesktop": {
+      "symbol": "own-vesktop",
+      "light": "#d86a8a",
+      "dark": "#eb7396"
+    },
+    "slack": {
+      "symbol": "own-slack",
+      "light": "#4a154b",
+      "dark": null
+    },
+    "telegram": {
+      "symbol": "telegram",
+      "light": "#2295cd",
+      "dark": "#26a5e4"
+    },
+    "signal": {
+      "symbol": "signal",
+      "light": "#3b45fd",
+      "dark": "#434cfd"
+    },
+    "element": {
+      "symbol": "element",
+      "light": "#0b9f75",
+      "dark": "#0dbd8b"
+    },
+    "zapzap": {
+      "symbol": "own-zapzap",
+      "light": "#28a135",
+      "dark": "#2baf3a"
+    },
+    "zoom": {
+      "symbol": "zoom",
+      "light": "#0b5cff",
+      "dark": "#0b5cff"
+    },
+    "teams-for-linux": {
+      "symbol": "own-teams-for-linux",
+      "light": "#6264a7",
+      "dark": "#6264a7"
+    },
+    "thunderbird": {
+      "symbol": "thunderbird",
+      "light": "#0a84ff",
+      "dark": "#0a84ff"
+    },
+    "evolution": {
+      "symbol": "own-evolution",
+      "light": "#3584e4",
+      "dark": "#3584e4"
+    },
+    "mumble": {
+      "symbol": "mumble",
+      "light": "#000000",
+      "dark": null
+    },
+    "vlc": {
+      "symbol": "vlcmediaplayer",
+      "light": "#d67200",
+      "dark": "#ff8800"
+    },
+    "mpv": {
+      "symbol": "mpv",
+      "light": "#691f69",
+      "dark": null
+    },
+    "celluloid": {
+      "symbol": "own-celluloid",
+      "light": null,
+      "dark": null
+    },
+    "spotify": {
+      "symbol": "spotify",
+      "light": "#17a349",
+      "dark": "#1ed760"
+    },
+    "strawberry": {
+      "symbol": "own-strawberry",
+      "light": "#c70503",
+      "dark": "#ca1412"
+    },
+    "freetube": {
+      "symbol": "freetube",
+      "light": "#f04242",
+      "dark": "#f04242"
+    },
+    "obs-studio": {
+      "symbol": "obsstudio",
+      "light": "#302e31",
+      "dark": null
+    },
+    "kdenlive": {
+      "symbol": "kdenlive",
+      "light": "#527eb2",
+      "dark": "#527eb2"
+    },
+    "shotcut": {
+      "symbol": "own-shotcut",
+      "light": "#166988",
+      "dark": "#1f6f8d"
+    },
+    "handbrake": {
+      "symbol": "own-handbrake",
+      "light": "#906d27",
+      "dark": "#906d27"
+    },
+    "audacity": {
+      "symbol": "audacity",
+      "light": "#0000cc",
+      "dark": "#5757dd"
+    },
+    "ardour": {
+      "symbol": "ardour",
+      "light": "#c61c3e",
+      "dark": "#c61c3e"
+    },
+    "lmms": {
+      "symbol": "lmms",
+      "light": "#0fa340",
+      "dark": "#10b146"
+    },
+    "easyeffects": {
+      "symbol": "own-easyeffects",
+      "light": "#3494da",
+      "dark": "#3597de"
+    },
+    "pavucontrol": {
+      "symbol": "own-pavucontrol",
+      "light": "#3584e4",
+      "dark": "#3584e4"
+    },
+    "ffmpeg": {
+      "symbol": "ffmpeg",
+      "light": "#007808",
+      "dark": "#007808"
+    },
+    "yt-dlp": {
+      "symbol": "own-yt-dlp",
+      "light": "#ff0000",
+      "dark": "#ff0000"
+    },
+    "stremio": {
+      "symbol": "stremio",
+      "light": "#685cee",
+      "dark": "#685cee"
+    },
+    "gimp": {
+      "symbol": "gimp",
+      "light": "#8c8073",
+      "dark": "#8c8073"
+    },
+    "inkscape": {
+      "symbol": "inkscape",
+      "light": "#000000",
+      "dark": null
+    },
+    "krita": {
+      "symbol": "krita",
+      "light": "#3393db",
+      "dark": "#3babff"
+    },
+    "blender": {
+      "symbol": "blender",
+      "light": "#d5730c",
+      "dark": "#e87d0d"
+    },
+    "darktable": {
+      "symbol": "own-darktable",
+      "light": "#e16a17",
+      "dark": "#e66c17"
+    },
+    "rawtherapee": {
+      "symbol": "own-rawtherapee",
+      "light": "#ff0b0d",
+      "dark": "#ff0b0d"
+    },
+    "digikam": {
+      "symbol": "own-digikam",
+      "light": "#4b7493",
+      "dark": "#4b7493"
+    },
+    "scribus": {
+      "symbol": "own-scribus",
+      "light": "#095a87",
+      "dark": "#276e95"
+    },
+    "freecad": {
+      "symbol": "freecad",
+      "light": "#418fde",
+      "dark": "#418fde"
+    },
+    "flameshot": {
+      "symbol": "own-flameshot",
+      "light": "#8800aa",
+      "dark": "#a033bb"
+    },
+    "imagemagick": {
+      "symbol": "own-imagemagick",
+      "light": null,
+      "dark": "#ffff00"
+    },
+    "upscayl": {
+      "symbol": "own-upscayl",
+      "light": "#4791ce",
+      "dark": "#4791ce"
+    },
+    "libreoffice": {
+      "symbol": "libreoffice",
+      "light": "#18a303",
+      "dark": "#18a303"
+    },
+    "onlyoffice": {
+      "symbol": "onlyoffice",
+      "light": "#444444",
+      "dark": null
+    },
+    "obsidian": {
+      "symbol": "obsidian",
+      "light": "#7c3aed",
+      "dark": "#7c3aed"
+    },
+    "joplin": {
+      "symbol": "joplin",
+      "light": "#1071d3",
+      "dark": "#1071d3"
+    },
+    "logseq": {
+      "symbol": "logseq",
+      "light": null,
+      "dark": "#85c8c8"
+    },
+    "todoist": {
+      "symbol": "todoist",
+      "light": "#e44332",
+      "dark": "#e44332"
+    },
+    "zotero": {
+      "symbol": "zotero",
+      "light": "#cc2936",
+      "dark": "#cc2936"
+    },
+    "anki": {
+      "symbol": "anki",
+      "light": "#6193b5",
+      "dark": "#80c2ee"
+    },
+    "okular": {
+      "symbol": "kde",
+      "light": "#1c93e9",
+      "dark": "#1d99f3"
+    },
+    "evince": {
+      "symbol": "own-evince",
+      "light": "#e01b24",
+      "dark": "#e01b24"
+    },
+    "xournalpp": {
+      "symbol": "own-xournalpp",
+      "light": "#e66100",
+      "dark": "#e66100"
+    },
+    "calibre": {
+      "symbol": "own-calibre",
+      "light": "#4d1e01",
+      "dark": null
+    },
+    "nextcloud": {
+      "symbol": "nextcloud",
+      "light": "#0082c9",
+      "dark": "#0082c9"
+    },
+    "dropbox": {
+      "symbol": "dropbox",
+      "light": "#0061ff",
+      "dark": "#0061ff"
+    },
+    "syncthing": {
+      "symbol": "syncthing",
+      "light": "#0891d1",
+      "dark": "#0891d1"
+    },
+    "localsend": {
+      "symbol": "localsend",
+      "light": "#008080",
+      "dark": "#008080"
+    },
+    "qbittorrent": {
+      "symbol": "qbittorrent",
+      "light": "#2f67ba",
+      "dark": "#2f67ba"
+    },
+    "transmission": {
+      "symbol": "transmission",
+      "light": "#d70008",
+      "dark": "#d70008"
+    },
+    "filezilla": {
+      "symbol": "filezilla",
+      "light": "#bf0000",
+      "dark": "#c71f1f"
+    },
+    "remmina": {
+      "symbol": "own-remmina",
+      "light": "#209e70",
+      "dark": "#22a877"
+    },
+    "rustdesk": {
+      "symbol": "rustdesk",
+      "light": "#024eff",
+      "dark": "#0752ff"
+    },
+    "anydesk": {
+      "symbol": "anydesk",
+      "light": "#ef443b",
+      "dark": "#ef443b"
+    },
+    "steam": {
+      "symbol": "steam",
+      "light": "#000000",
+      "dark": null
+    },
+    "heroic": {
+      "symbol": "heroicgameslauncher",
+      "light": "#478af0",
+      "dark": "#4b93ff"
+    },
+    "lutris": {
+      "symbol": "lutris",
+      "light": "#cc7a00",
+      "dark": "#ff9900"
+    },
+    "bottles": {
+      "symbol": "own-bottles",
+      "light": "#f14845",
+      "dark": "#f14845"
+    },
+    "wine": {
+      "symbol": "wine",
+      "light": "#800000",
+      "dark": "#a64d4d"
+    },
+    "winetricks": {
+      "symbol": "own-winetricks",
+      "light": "#cc0000",
+      "dark": "#cd0505"
+    },
+    "protonup-qt": {
+      "symbol": "own-protonup-qt",
+      "light": "#549d67",
+      "dark": "#83f5a1"
+    },
+    "mangohud": {
+      "symbol": "own-mangohud",
+      "light": "#cb7919",
+      "dark": "#f7941e"
+    },
+    "retroarch": {
+      "symbol": "retroarch",
+      "light": "#000000",
+      "dark": null
+    },
+    "dolphin-emulator": {
+      "symbol": "dolphin",
+      "light": "#0092db",
+      "dark": "#00aaff"
+    },
+    "prism-launcher": {
+      "symbol": "own-prism-launcher",
+      "light": "#719848",
+      "dark": "#99cd61"
+    },
+    "moonlight": {
+      "symbol": "own-moonlight",
+      "light": "#565c64",
+      "dark": null
+    },
+    "timeshift": {
+      "symbol": "own-timeshift",
+      "light": "#de3535",
+      "dark": "#de3535"
+    },
+    "deja-dup": {
+      "symbol": "own-deja-dup",
+      "light": "#5e5c64",
+      "dark": null
+    },
+    "borgbackup": {
+      "symbol": "borgbackup",
+      "light": "#00a400",
+      "dark": "#00dd00"
+    },
+    "restic": {
+      "symbol": "own-restic",
+      "light": "#998b44",
+      "dark": "#f7e06d"
+    },
+    "gparted": {
+      "symbol": "own-gparted",
+      "light": "#559b10",
+      "dark": "#73d216"
+    },
+    "gnome-disks": {
+      "symbol": "own-gnome-disks",
+      "light": null,
+      "dark": null
+    },
+    "baobab": {
+      "symbol": "own-baobab",
+      "light": "#e66100",
+      "dark": "#e66100"
+    },
+    "bleachbit": {
+      "symbol": "own-bleachbit",
+      "light": "#a88b03",
+      "dark": "#c8a603"
+    },
+    "gnome-tweaks": {
+      "symbol": "own-gnome-tweaks",
+      "light": "#3584e4",
+      "dark": "#3584e4"
+    },
+    "extension-manager": {
+      "symbol": "own-extension-manager",
+      "light": "#3c90da",
+      "dark": "#46a7fd"
+    },
+    "flatseal": {
+      "symbol": "own-flatseal",
+      "light": null,
+      "dark": "#cdab8f"
+    },
+    "mission-center": {
+      "symbol": "own-mission-center",
+      "light": "#3997b6",
+      "dark": "#4fd2fd"
+    },
+    "gear-lever": {
+      "symbol": "own-gear-lever",
+      "light": null,
+      "dark": null
+    },
+    "nvtop": {
+      "symbol": "own-nvtop",
+      "light": "#a347ba",
+      "dark": "#a347ba"
+    },
+    "smartmontools": {
+      "symbol": "own-smartmontools",
+      "light": "#219d8d",
+      "dark": "#2dd4bf"
+    },
+    "solaar": {
+      "symbol": "own-solaar",
+      "light": "#009798",
+      "dark": "#009798"
+    },
+    "piper": {
+      "symbol": "own-piper",
+      "light": "#b5835a",
+      "dark": "#b5835a"
+    },
+    "copyq": {
+      "symbol": "own-copyq",
+      "light": null,
+      "dark": "#7fca9b"
+    },
+    "rofi": {
+      "symbol": "own-rofi",
+      "light": null,
+      "dark": "#cfcf9e"
+    },
+    "kde-connect": {
+      "symbol": "own-kde-connect",
+      "light": null,
+      "dark": null
+    },
+    "raspberry-pi-imager": {
+      "symbol": "raspberrypi",
+      "light": "#a22846",
+      "dark": "#ad425c"
+    },
+    "keepassxc": {
+      "symbol": "keepassxc",
+      "light": "#619b45",
+      "dark": "#6cac4d"
+    },
+    "bitwarden": {
+      "symbol": "bitwarden",
+      "light": "#175ddc",
+      "dark": "#175ddc"
+    },
+    "1password": {
+      "symbol": "1password",
+      "light": "#145fe4",
+      "dark": "#145fe4"
+    },
+    "mullvad-vpn": {
+      "symbol": "mullvad",
+      "light": "#294d73",
+      "dark": null
+    },
+    "proton-vpn": {
+      "symbol": "protonvpn",
+      "light": "#479b7c",
+      "dark": "#66deb1"
+    },
+    "tailscale": {
+      "symbol": "tailscale",
+      "light": "#242424",
+      "dark": null
+    },
+    "wireguard-tools": {
+      "symbol": "wireguard",
+      "light": "#88171a",
+      "dark": "#a24a4c"
+    },
+    "fail2ban": {
+      "symbol": "own-fail2ban",
+      "light": "#ff0000",
+      "dark": "#ff0000"
+    },
+    "clamav": {
+      "symbol": "own-clamav",
+      "light": "#e23c3c",
+      "dark": "#e23c3c"
+    },
+    "wireshark": {
+      "symbol": "wireshark",
+      "light": "#1679a7",
+      "dark": "#1679a7"
+    },
+    "nmap": {
+      "symbol": "own-nmap",
+      "light": null,
+      "dark": null
+    },
+    "openssh-server": {
+      "symbol": "own-openssh-server",
+      "light": "#a38b31",
+      "dark": "#e9c646"
+    }
+  },
+  "distros": {
+    "debian": {
+      "symbol": "debian",
+      "light": "#a81d33",
+      "dark": "#b43d50"
+    },
+    "ubuntu": {
+      "symbol": "ubuntu",
+      "light": "#e95420",
+      "dark": "#e95420"
+    },
+    "arch": {
+      "symbol": "archlinux",
+      "light": "#1793d1",
+      "dark": "#1793d1"
+    },
+    "fedora": {
+      "symbol": "fedora",
+      "light": "#4992c4",
+      "dark": "#51a2da"
+    },
+    "rhel": {
+      "symbol": "redhat",
+      "light": "#ee0000",
+      "dark": "#ee0000"
+    },
+    "opensuse": {
+      "symbol": "opensuse",
+      "light": "#619c1f",
+      "dark": "#73ba25"
+    },
+    "alpine": {
+      "symbol": "alpinelinux",
+      "light": "#0d597f",
+      "dark": "#2a6d8e"
+    }
+  }
+}

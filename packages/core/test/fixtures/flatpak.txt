@@ -1,0 +1,3 @@
+com.spotify.Client
+org.videolan.VLC
+io.github.example.Tool

@@ -1,0 +1,13 @@
+Name                                     Application ID
+Flatseal                                 com.github.tchx84.Flatseal
+Mesa                                     org.freedesktop.Platform.GL.default
+Mesa (Extra)                             org.freedesktop.Platform.GL.default
+Mesa                                     org.freedesktop.Platform.GL.default
+Mesa (Extra)                             org.freedesktop.Platform.GL.default
+Intel VAAPI driver                       org.freedesktop.Platform.VAAPI.Intel
+Intel VAAPI driver                       org.freedesktop.Platform.VAAPI.Intel
+Codecs Extra Extension                   org.freedesktop.Platform.codecs-extra
+Codecs Extra Extension                   org.freedesktop.Platform.codecs-extra
+Calculator                               org.gnome.Calculator
+GNOME Application Platform version 50    org.gnome.Platform
+GNOME Application Platform version 51    org.gnome.Platform

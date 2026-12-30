@@ -1,0 +1,80 @@
+Loading repository data...
+Reading installed packages...
+
+S  | Name                                 | Summary                                                                  | Type
+---+--------------------------------------+--------------------------------------------------------------------------+--------
+i+ | aaa_base                             | openSUSE Base Package                                                    | package
+i  | alts                                 | Helper for executing preferred application based on user preferences     | package
+i+ | bash                                 | The GNU Bourne-Again Shell                                               | package
+i  | bash-sh                              | Handle behavior of /bin/sh                                               | package
+i  | binaryen                             | Compiler infrastructure and toolchain library for WebAssembly            | package
+i  | boost-license1_93_0                  | Boost License                                                            | package
+i  | branding-openSUSE                    | openSUSE Tumbleweed Brand File                                           | package
+i  | bubblewrap                           | Core execution tool for unprivileged containers                          | package
+i  | busybox                              | Minimalist variant of UNIX utilities linked in a single executable       | package
+i  | busybox-less                         | Busybox applets replacing less                                           | package
+i+ | ca-certificates                      | Utilities for system wide CA certificate installation                    | package
+i+ | ca-certificates-mozilla              | CA certificates for OpenSSL                                              | package
+i+ | coreutils                            | GNU Core Utilities                                                       | package
+i+ | cracklib-dict-small                  | Small dictionary for cracklib, a password checking library               | package
+i  | crypto-policies                      | System-wide crypto policies                                              | package
+i  | cups-config                          | CUPS library configuration files                                         | package
+i+ | curl                                 | A Tool for Transferring Data from URLs                                   | package
+i  | dbus-1-common                        | D-BUS message bus configuration                                          | package
+i  | desktop-file-utils                   | Utilities for Manipulating Desktop Files                                 | package
+i+ | fd                                   | An alternative to the "find" utility                                     | package
+i+ | filesystem                           | Basic Directory Layout                                                   | package
+i  | fillup                               | Tool for Merging Config Files                                            | package
+i  | fips                                 | FIPS 140-3 specific packages                                             | pattern
+i  | fontconfig                           | Library for Font Configuration                                           | package
+i  | fuse3                                | Reference implementation of the "Filesystem in Userspace"                | package
+i  | gawk                                 | Domain-specific language for text processing                             | package
+i  | gdk-pixbuf-query-loaders             | Utility to create a cache of gdk-pixbuf loaders                          | package
+i  | gio-branding-openSUSE                | openSUSE definitions of default settings and applications                | package
+i+ | git                                  | Fast, scalable, distributed revision control system                      | package
+i  | git-core                             | Core git tools                                                           | package
+i  | glib2-tools                          | Tools from glib2, a general-purpose utility library                      | package
+i+ | glibc                                | Standard Shared Libraries (from the GNU C Library)                       | package
+i+ | glibc-locale-base                    | en_US Locale Data for Localized Programs                                 | package
+i  | glycin-loaders                       | Sandboxed image rendering                                                | package
+i  | gperf                                | A Compiler Tool for Generating Perfect Hash Functions                    | package
+i+ | htop                                 | An Interactive text-mode Process Viewer for Linux                        | package
+i+ | jq                                   | A lightweight and flexible command-line JSON processor                   | package
+i  | libabsl_raw_logging_internal2608_0_0 | Abseil library liblibabsl_raw_logging_internal                           | package
+i  | libattr1                             | A dynamic library for filesystem extended attribute support              | package
+i  | libbluray4                           | Library to access Blu-Ray disk                                           | package
+i  | libcares2                            | Library for asynchronous name resolves                                   | package
+i  | libdovi3                             | Library to read & write Dolby Vision metadata                            | package
+i  | libfa1                               | Finite automaton library for Augeas                                      | package
+i  | libgbm1                              | Generic buffer management API                                            | package
+i  | libgnutls30                          | The GNU Transport Layer Security Library                                 | package
+i  | libgstpbutils-1_0-0                  | GStreamer Streaming-Media Framework Plug-Ins                             | package
+i  | libicu79-ledata                      | Rule databases and tables for ICU                                        | package
+i  | libleancrypto1                       | Cryptographic library with stack-only support and PQC-safe algorithms    | package
+i  | libmpg123-0                          | MPEG audio decoder library                                               | package
+i  | libopencore-amrnb0                   | Shared library part of opencore-amr                                      | package
+i  | libpcre2-8-0                         | A library for Perl-compatible regular expressions                        | package
+i  | libpython3_13-1_0                    | Python Interpreter shared library                                        | package
+i  | libserd-0-0                          | A lightweight C library for RDF syntax                                   | package
+i  | libspeex1                            | An Open Source, Patent Free Speech Codec Library                         | package
+i  | libsystemd0                          | Component library for systemd                                            | package
+i  | libunistring5                        | GNU Unicode string library                                               | package
+i  | libvidstab1_2                        | A library to deshake video                                               | package
+i  | libwayland-egl1                      | Additional EGL functions for Wayland                                     | package
+i  | libxcb-shm0                          | X11 Shared Memory Extension C library                                    | package
+i  | libxkbcommon0                        | Library for handling xkb descriptions                                    | package
+i  | libzimg2                             | Scaling, colorspace conversion, and dithering library                    | package
+i  | luajit-lpeg                          | Parsing Expression Grammars For Lua                                      | package
+i  | minimal_base                         | Minimal Appliance Base                                                   | pattern
+i+ | MozillaFirefox                       | Mozilla Firefox Web Browser                                              | package
+i  | ncurses-utils                        | Tools using the new curses libraries                                     | package
+i+ | neovim                               | Vim-fork focused on extensibility and agility                            | package
+i+ | openSUSE                             | openSUSE Tumbleweed                                                      | product
+i+ | patterns-base-fips                   | FIPS 140-3 specific packages                                             | package
+i  | pkgconf-m4                           | m4 macros for pkgconf                                                    | package
+i+ | ripgrep                              | A search tool that combines ag with grep                                 | package
+i  | system-user-root                     | System user and group root                                               | package
+i+ | tmux                                 | Terminal multiplexer                                                     | package
+i  | unzip                                | A program to unpack compressed files                                     | package
+i+ | vim                                  | Vi IMproved                                                              | package
+i+ | zsh                                  | Shell with comprehensive completion                                      | package

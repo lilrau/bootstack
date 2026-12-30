@@ -1,0 +1,476 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "number",
+      "const": 1
+    },
+    "name": {
+      "default": "My setup",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 400,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+    },
+    "distro": {
+      "type": "string",
+      "enum": [
+        "debian",
+        "ubuntu",
+        "arch",
+        "fedora",
+        "rhel",
+        "opensuse",
+        "alpine"
+      ],
+      "description": "Target distro. Derivatives use their parent, e.g. Linux Mint is \"ubuntu\""
+    },
+    "preferences": {
+      "default": {
+        "sources": [
+          "native",
+          "vendor",
+          "flatpak",
+          "aur",
+          "snap",
+          "script"
+        ],
+        "aurHelper": "auto"
+      },
+      "type": "object",
+      "properties": {
+        "sources": {
+          "default": [
+            "native",
+            "vendor",
+            "flatpak",
+            "aur",
+            "snap",
+            "script"
+          ],
+          "description": "Allowed sources, most preferred first. Sources left out are never picked automatically",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "native",
+              "vendor",
+              "flatpak",
+              "aur",
+              "snap",
+              "script"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "aurHelper": {
+          "default": "auto",
+          "description": "AUR helper to use, or to build when none is installed",
+          "type": "string",
+          "enum": [
+            "auto",
+            "yay",
+            "paru"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "stacks": {
+      "default": [],
+      "description": "Ready-made groups of apps this setup builds on. Apps in several stacks are installed once",
+      "maxItems": 32,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+      },
+      "uniqueItems": true
+    },
+    "exclude": {
+      "default": [],
+      "description": "Apps to leave out although a stack brings them. With \"extends\", also apps and other packages of the setups it builds on",
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "maxLength": 128,
+        "pattern": "^[A-Za-z0-9@_](?:[A-Za-z0-9@._+:-]*[A-Za-z0-9_+])?$"
+      }
+    },
+    "apps": {
+      "default": [],
+      "maxItems": 500,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "source": {
+            "description": "Install from this source instead of the automatic choice",
+            "type": "string",
+            "enum": [
+              "native",
+              "vendor",
+              "flatpak",
+              "aur",
+              "snap",
+              "script"
+            ]
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "uniqueItems": true
+    },
+    "custom": {
+      "default": [],
+      "maxItems": 2000,
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "manager": {
+            "type": "string",
+            "enum": [
+              "native",
+              "apt",
+              "pacman",
+              "dnf",
+              "zypper",
+              "apk",
+              "flatpak",
+              "aur",
+              "snap"
+            ],
+            "description": "\"native\" uses the target distro's own package manager"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "classic": {
+            "description": "Snap only: install with classic confinement",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "manager",
+          "name"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "manager": {
+                  "const": "flatpak"
+                }
+              },
+              "required": [
+                "manager"
+              ]
+            },
+            "then": {
+              "properties": {
+                "name": {
+                  "pattern": "^[A-Za-z_][A-Za-z0-9_-]*(?:\\.[A-Za-z0-9_-]+){2,}$"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "name": {
+                  "pattern": "^[A-Za-z0-9@_](?:[A-Za-z0-9@._+:-]*[A-Za-z0-9_+])?$"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "manager": {
+                  "const": "snap"
+                }
+              },
+              "required": [
+                "manager"
+              ]
+            },
+            "else": {
+              "properties": {
+                "classic": false
+              }
+            }
+          }
+        ]
+      },
+      "uniqueItems": true
+    },
+    "steps": {
+      "default": [],
+      "description": "What to do after the packages: groups, services, login shell, dotfiles and your own commands",
+      "maxItems": 100,
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "group"
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[a-z_][a-z0-9_-]{0,31}$"
+              }
+            },
+            "required": [
+              "type",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "service"
+              },
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_][A-Za-z0-9@_.:-]{0,127}$",
+                "description": "Known names, such as \"ssh\", become the right unit on each distro. Anything else is used as written"
+              },
+              "user": {
+                "description": "Run it for your user instead of the whole system",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "shell"
+              },
+              "shell": {
+                "type": "string",
+                "enum": [
+                  "bash",
+                  "zsh",
+                  "fish",
+                  "nu"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "shell"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "dotfiles"
+              },
+              "repo": {
+                "type": "string",
+                "maxLength": 300,
+                "pattern": "^\\s*(?:(?:https://|ssh://(?:[A-Za-z0-9_.][A-Za-z0-9_.-]*@)?)[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]+)?/|[A-Za-z0-9_][A-Za-z0-9_.-]*@[A-Za-z0-9][A-Za-z0-9.-]*:)[A-Za-z0-9._~/-]+\\s*$"
+              },
+              "method": {
+                "default": "stow",
+                "type": "string",
+                "enum": [
+                  "stow",
+                  "chezmoi",
+                  "bare",
+                  "clone"
+                ]
+              },
+              "branch": {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._/-]*$"
+              },
+              "directory": {
+                "description": "Where to keep the repository. Default: ~/.dotfiles",
+                "type": "string",
+                "maxLength": 200,
+                "pattern": "^~\\/(?!(?:.*\\/)?\\.\\.?(?:\\/|$))[A-Za-z0-9._][A-Za-z0-9._/-]*$"
+              },
+              "packages": {
+                "description": "Stow only: folders to link. Default: all of them",
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]{0,63}$"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "repo"
+            ],
+            "additionalProperties": false,
+            "allOf": [
+              {
+                "if": {
+                  "properties": {
+                    "method": {
+                      "enum": [
+                        "chezmoi",
+                        "bare",
+                        "clone"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "method"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "packages": false
+                  }
+                }
+              },
+              {
+                "if": {
+                  "properties": {
+                    "method": {
+                      "const": "chezmoi"
+                    }
+                  },
+                  "required": [
+                    "method"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "directory": false
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "command"
+              },
+              "run": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$",
+                "description": "Runs with sh. Never accepted from links, only from files"
+              },
+              "name": {
+                "description": "What it does, shown instead of the command",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80,
+                "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+              },
+              "unless": {
+                "description": "Skip the command when this one succeeds",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 1000,
+                "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+              },
+              "root": {
+                "description": "Run it as root",
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "run"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "uniqueItems": true
+    },
+    "extends": {
+      "description": "Setups this one builds on: files, relative to this one, or web addresses. This setup wins over them, and earlier ones win over later ones",
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+        },
+        {
+          "minItems": 1,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "pattern": "^(?=.*\\S)[^\\u0000-\\u001f\\u007f-\\u009f\\u2028-\\u202e\\u2066-\\u2069]*$"
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "version"
+  ],
+  "additionalProperties": false,
+  "anyOf": [
+    {
+      "required": [
+        "distro"
+      ]
+    },
+    {
+      "required": [
+        "extends"
+      ]
+    }
+  ],
+  "$id": "https://bootstack.vercel.app/schema/profile.v1.json",
+  "title": "BootStack profile"
+}

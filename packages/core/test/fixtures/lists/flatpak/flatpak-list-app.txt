@@ -1,0 +1,2 @@
+Flatseal	com.github.tchx84.Flatseal	2.4.1	stable	system
+Calculator	org.gnome.Calculator	51.1	stable	system

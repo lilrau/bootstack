@@ -1,0 +1,9 @@
+Name                       Version                         Rev    Tracking         Publisher      Notes
+bare                       1.0                             5      latest/stable    canonical**    base
+code                       7c6fdfb0                        198    latest/stable    vscode**       classic
+core22                     20250923                        2139   latest/stable    canonical**    base
+gnome-42-2204              0+git.837775c-sdk0+git.98f3ffa  226    latest/stable/…  canonical**    -
+gtk-common-themes          0.1-81-g442e511                 1535   latest/stable/…  canonical**    -
+hello-world                6.4                             29     latest/stable    canonical**    -
+snapd                      2.72                            25577  latest/stable    canonical**    snapd
+yazi                       25.5.31                         541    latest/stable    sxyazi         classic

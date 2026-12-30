@@ -1,0 +1,462 @@
+{
+  "archive-tools": {
+    "source": "https://icon-sets.iconify.design/selfhst/7-zip-light/",
+    "license": "CC-BY-4.0 (selfh.st/icons)",
+    "color": ""
+  },
+  "atuin": {
+    "source": "https://icon-sets.iconify.design/selfhst/atuin-light/",
+    "license": "CC-BY-4.0 (selfh.st/icons)",
+    "color": ""
+  },
+  "aws-cli": {
+    "source": "https://icon-sets.iconify.design/fa6-brands/aws/",
+    "license": "CC-BY-4.0 (Font Awesome Free)",
+    "color": "#ff9900"
+  },
+  "baobab": {
+    "source": "https://github.com/GNOME/baobab/blob/HEAD/data/icons/hicolor/symbolic/apps/org.gnome.baobab-symbolic.svg",
+    "license": "GPL-2.0-or-later (project)",
+    "color": "#e66100"
+  },
+  "bleachbit": {
+    "source": "https://raw.githubusercontent.com/bleachbit/bleachbit/HEAD/bleachbit.svg",
+    "license": "GPL-3.0",
+    "color": "#c8a603"
+  },
+  "bottles": {
+    "source": "https://raw.githubusercontent.com/bottlesdevs/Bottles/main/data/icons/hicolor/symbolic/apps/com.usebottles.bottles-symbolic.svg",
+    "license": "GPL-3.0 (project)",
+    "color": "#f14845"
+  },
+  "btop": {
+    "source": "https://raw.githubusercontent.com/aristocratos/btop/HEAD/Img/icon.svg",
+    "license": "Apache-2.0 (project)",
+    "color": "#ff0000"
+  },
+  "calibre": {
+    "source": "https://raw.githubusercontent.com/kovidgoyal/calibre/HEAD/imgsrc/calibre.svg",
+    "license": "GPL-3.0",
+    "color": "#4d1e01"
+  },
+  "celluloid": {
+    "source": "https://icon-sets.iconify.design/logos/celluloid/",
+    "license": "CC0-1.0 (SVG Logos)",
+    "color": ""
+  },
+  "chezmoi": {
+    "source": "https://raw.githubusercontent.com/twpayne/chezmoi/HEAD/assets/images/logo-512px.svg",
+    "license": "MIT (project)",
+    "color": "#284feb"
+  },
+  "chromium": {
+    "source": "https://icon-sets.iconify.design/selfhst/chromium-light/",
+    "license": "CC-BY-4.0 (selfh.st/icons)",
+    "color": "#4285f4"
+  },
+  "clamav": {
+    "source": "https://icon-sets.iconify.design/selfhst/clamav/",
+    "license": "CC-BY-4.0 (selfh.st/icons)",
+    "color": "#e23c3c"
+  },
+  "copyq": {
+    "source": "https://raw.githubusercontent.com/hluk/CopyQ/HEAD/src/images/icon.svg",
+    "license": "GPL-3.0 (project)",
+    "color": "#7fca9b"
+  },
+  "darktable": {
+    "source": "https://raw.githubusercontent.com/darktable-org/darktable/HEAD/data/pixmaps/scalable/darktable.svg",
+    "license": "GPL-3.0 (project)",
+    "color": "#e66c17"
+  },
+  "deja-dup": {
+    "source": "https://gitlab.gnome.org/World/deja-dup/-/raw/main/data/icons/org.gnome.DejaDup-symbolic.svg",
+    "license": "CC-BY-SA-4.0 (stated inside the SVG, Barbara Muraus; needs attribution)",
+    "color": "#5e5c64"
+  },
+  "digikam": {
+    "source": "https://raw.githubusercontent.com/KDE/digikam/HEAD/core/data/icons/apps/sc-apps-digikam.svgz",
+    "license": "GPL-2.0-or-later",
+    "color": "#4b7493"
+  },
+  "direnv": {
+    "source": "https://github.com/direnv.png?size=460",
+    "license": "MIT (project); the avatar has no license of its own",
+    "color": "#27b9ce"
+  },
+  "easyeffects": {
+    "source": "https://raw.githubusercontent.com/wwmm/easyeffects/HEAD/src/contents/icons/com.github.wwmm.easyeffects-symbolic.svg",
+    "license": "GPL-3.0 (project)",
+    "color": "#3597de"
+  },
+  "edge": {
+    "source": "https://icon-sets.iconify.design/fa6-brands/edge/",
+    "license": "CC-BY-4.0 (Font Awesome Free)",
+    "color": "#0078d7"
+  },
+  "evince": {
+    "source": "https://github.com/GNOME/evince/blob/HEAD/data/icons/symbolic/apps/org.gnome.Evince-symbolic.svg",
+    "license": "GPL-2.0-or-later (project)",
+    "color": "#e01b24"
+  },
+  "evolution": {
+    "source": "https://github.com/GNOME/evolution/blob/HEAD/data/icons/hicolor_apps_scalable_evolution-symbolic.svg",
+    "license": "LGPL-2.1-or-later (project)",
+    "color": "#3584e4"
+  },
+  "extension-manager": {
+    "source": "https://raw.githubusercontent.com/mjakeman/extension-manager/HEAD/data/icons/com.mattjakeman.ExtensionManager-symbolic.svg",
+    "license": "GPL-3.0 (project)",
+    "color": "#46a7fd"
+  },
+  "eza": {
+    "source": "https://eza.rocks/icon-192.png",
+    "license": "EUPL-1.2 (project); license of the website artwork not checked",
+    "color": "#f7c948"
+  },
+  "fail2ban": {
+    "source": "https://github.com/fail2ban.png?size=460",
+    "license": "GFDL for the logo file on Wikimedia Commons (Fail2ban_logo.png, 135 px); GPL-2.0-or-later (project)",
+    "color": "#ff0000"
+  },
+  "fastfetch": {
+    "source": "https://raw.githubusercontent.com/fastfetch-cli/fastfetch/HEAD/src/logo/logo.svg",
+    "license": "MIT (project)",
+    "color": "#3498db"
+  },
+  "fd": {
+    "source": "https://raw.githubusercontent.com/sharkdp/fd/HEAD/doc/logo.svg",
+    "license": "MIT or Apache-2.0 (project)",
+    "color": "#01ccff"
+  },
+  "flameshot": {
+    "source": "https://raw.githubusercontent.com/flameshot-org/flameshot/HEAD/data/img/app/flameshot.svg",
+    "license": "Free Art License 1.3 (logo); GPL-3.0-or-later (project)",
+    "color": "#8800aa"
+  },
+  "flatseal": {
+    "source": "https://raw.githubusercontent.com/tchx84/Flatseal/HEAD/data/icons/com.github.tchx84.Flatseal-symbolic.svg",
+    "license": "GPL-3.0-or-later (project)",
+    "color": "#cdab8f"
+  },
+  "foot": {
+    "source": "https://codeberg.org/dnkl/foot/raw/branch/master/icons/hicolor/scalable/apps/foot.svg",
+    "license": "MIT (project)",
+    "color": "#282828"
+  },
+  "fzf": {
+    "source": "https://raw.githubusercontent.com/junegunn/i/master/fzf-color.png",
+    "license": "MIT (fzf project); no license text found for the image repository junegunn/i",
+    "color": "#fd0069"
+  },
+  "geany": {
+    "source": "https://raw.githubusercontent.com/geany/geany/HEAD/icons/scalable/geany.svg",
+    "license": "GPL-2.0 (project)",
+    "color": "#c4a000"
+  },
+  "gear-lever": {
+    "source": "https://raw.githubusercontent.com/mijorus/gearlever/HEAD/data/icons/hicolor/symbolic/apps/it.mijorus.gearlever-symbolic.svg",
+    "license": "GPL-3.0 (project)",
+    "color": ""
+  },
+  "gnome-boxes": {
+    "source": "https://github.com/GNOME/gnome-boxes/blob/HEAD/data/icons/hicolor/symbolic/apps/org.gnome.Boxes-symbolic.svg",
+    "license": "LGPL-2.1-or-later (project)",
+    "color": "#3584e4"
+  },
+  "gnome-disks": {
+    "source": "https://github.com/GNOME/gnome-disk-utility/blob/HEAD/data/icons/hicolor/scalable/apps/org.gnome.DiskUtility-symbolic.svg",
+    "license": "GPL-2.0-or-later (project)",
+    "color": ""
+  },
+  "gnome-tweaks": {
+    "source": "https://github.com/GNOME/gnome-tweaks/blob/HEAD/data/org.gnome.tweaks-symbolic.svg",
+    "license": "GPL-3.0-or-later (project)",
+    "color": "#3584e4"
+  },
+  "gparted": {
+    "source": "https://raw.githubusercontent.com/GNOME/gparted/HEAD/data/icons/hicolor_apps_scalable_gparted.svg",
+    "license": "GPL-2.0-or-later (project)",
+    "color": "#73d216"
+  },
+  "handbrake": {
+    "source": "https://raw.githubusercontent.com/HandBrake/HandBrake/HEAD/gtk/icons/256x256/apps/fr.handbrake.ghb.png",
+    "license": "GPL-2.0-only (the LICENSE file says most files are GPLv2)",
+    "color": "#906d27"
+  },
+  "imagemagick": {
+    "source": "https://raw.githubusercontent.com/ImageMagick/ImageMagick/HEAD/logo/wand.svg",
+    "license": "ImageMagick License",
+    "color": "#ffff00"
+  },
+  "jq": {
+    "source": "https://raw.githubusercontent.com/jqlang/jq/HEAD/docs/public/icon.svg",
+    "license": "MIT (project)",
+    "color": ""
+  },
+  "k9s": {
+    "source": "https://k9scli.io/assets/k9s.png",
+    "license": "Apache-2.0 (project)",
+    "color": "#2a56f6"
+  },
+  "kate": {
+    "source": "https://github.com/KDE/kate/blob/HEAD/apps/kate/icons/unix/sc-apps-kate.svg",
+    "license": "LGPL-2.0-or-later (project)",
+    "color": "#1f98ff"
+  },
+  "kde-connect": {
+    "source": "https://github.com/KDE/kdeconnect-kde/blob/HEAD/icons/app/sc-apps-kdeconnect.svg",
+    "license": "GPL-2.0-or-later (project)",
+    "color": ""
+  },
+  "lazydocker": {
+    "source": "https://user-images.githubusercontent.com/8456633/59972109-8e9c8480-95cc-11e9-8350-38f7f86ba76d.png",
+    "license": "MIT (project); no separate license stated for the image",
+    "color": "#75a2e2"
+  },
+  "lazygit": {
+    "source": "https://user-images.githubusercontent.com/8456633/174470852-339b5011-5800-4bb9-a628-ff230aa8cd4e.png",
+    "license": "MIT (project)",
+    "color": "#333333"
+  },
+  "mangohud": {
+    "source": "https://raw.githubusercontent.com/flightlessmango/MangoHud/HEAD/data/io.github.flightlessmango.mangohud.svg",
+    "license": "MIT (project)",
+    "color": "#f7941e"
+  },
+  "meld": {
+    "source": "https://raw.githubusercontent.com/GNOME/meld/HEAD/data/icons/hicolor/symbolic/apps/org.gnome.Meld-symbolic.svg",
+    "license": "GPL-2.0-or-later (project)",
+    "color": "#ff9632"
+  },
+  "micro": {
+    "source": "https://icon-sets.iconify.design/logos/micro-icon/",
+    "license": "CC0-1.0 (SVG Logos)",
+    "color": "#2e3192"
+  },
+  "midnight-commander": {
+    "source": "https://midnight-commander.org/img/mc-logo.png",
+    "license": "GPL-3.0 (project); no separate license found for the logo",
+    "color": "#010191"
+  },
+  "minikube": {
+    "source": "https://github.com/kubernetes/minikube/blob/HEAD/images/logo/logo.svg",
+    "license": "Apache-2.0 (project)",
+    "color": "#326ce5"
+  },
+  "mise": {
+    "source": "https://raw.githubusercontent.com/jdx/mise/HEAD/docs/public/logo-dark.svg",
+    "license": "MIT (project)",
+    "color": ""
+  },
+  "mission-center": {
+    "source": "https://gitlab.com/mission-center-devs/mission-center/-/raw/main/data/icons/hicolor/symbolic/apps/io.missioncenter.MissionCenter-symbolic.svg",
+    "license": "GPL-3.0-or-later",
+    "color": "#4fd2fd"
+  },
+  "moonlight": {
+    "source": "https://raw.githubusercontent.com/moonlight-stream/moonlight-qt/HEAD/app/res/moonlight.svg",
+    "license": "GPL-3.0 (project)",
+    "color": "#565c64"
+  },
+  "nmap": {
+    "source": "https://icon-sets.iconify.design/file-icons/nmap/",
+    "license": "ISC (file-icons)",
+    "color": ""
+  },
+  "nvtop": {
+    "source": "https://raw.githubusercontent.com/Syllo/nvtop/HEAD/desktop/nvtop.svg",
+    "license": "GPL-3.0 (project)",
+    "color": "#a347ba"
+  },
+  "oh-my-zsh": {
+    "source": "https://github.com/ohmyzsh.png?size=460",
+    "license": "MIT (project); no separate license found for the logo",
+    "color": ""
+  },
+  "openssh-server": {
+    "source": "https://github.com/openssh.png?size=460",
+    "license": "OpenSSH license, BSD style (project); no separate license found for the artwork",
+    "color": "#e9c646"
+  },
+  "pavucontrol": {
+    "source": "https://gitlab.freedesktop.org/pulseaudio/pavucontrol/-/raw/master/src/org.pulseaudio.pavucontrol.svg",
+    "license": "GPL-2.0-or-later (project)",
+    "color": "#3584e4"
+  },
+  "pgadmin": {
+    "source": "https://icon-sets.iconify.design/selfhst/pgadmin-light/",
+    "license": "CC-BY-4.0 (selfh.st/icons)",
+    "color": "#336791"
+  },
+  "piper": {
+    "source": "https://raw.githubusercontent.com/libratbag/piper/master/data/org.freedesktop.Piper-symbolic.svg",
+    "license": "GPL-2.0 (project)",
+    "color": "#b5835a"
+  },
+  "prism-launcher": {
+    "source": "https://raw.githubusercontent.com/PrismLauncher/PrismLauncher/HEAD/program_info/org.prismlauncher.PrismLauncher.svg",
+    "license": "CC-BY-SA-4.0 (stated inside the SVG; needs attribution)",
+    "color": "#99cd61"
+  },
+  "protonup-qt": {
+    "source": "https://raw.githubusercontent.com/DavidoTek/ProtonUp-Qt/HEAD/share/icons/hicolor/256x256/apps/net.davidotek.pupgui2.png",
+    "license": "GPL-3.0",
+    "color": "#83f5a1"
+  },
+  "pyenv": {
+    "source": "https://github.com/pyenv.png?size=460",
+    "license": "MIT (project); the avatar has no license of its own",
+    "color": "#549b34"
+  },
+  "rawtherapee": {
+    "source": "https://raw.githubusercontent.com/RawTherapee/RawTherapee/HEAD/rtdata/icons/hicolor/scalable/apps/rawtherapee.svg",
+    "license": "GPL-3.0 (project)",
+    "color": "#ff0b0d"
+  },
+  "remmina": {
+    "source": "https://icon-sets.iconify.design/selfhst/remmina-light/",
+    "license": "CC-BY-4.0 (selfh.st/icons)",
+    "color": "#22a877"
+  },
+  "restic": {
+    "source": "https://raw.githubusercontent.com/restic/restic/HEAD/doc/logo/logo.png",
+    "license": "BSD-2-Clause (project); no separate license seen for the artwork",
+    "color": "#f7e06d"
+  },
+  "rofi": {
+    "source": "https://raw.githubusercontent.com/davatorium/rofi/HEAD/data/rofi.svg",
+    "license": "MIT",
+    "color": "#cfcf9e"
+  },
+  "rsync": {
+    "source": "https://icon-sets.iconify.design/file-icons/rsync/",
+    "license": "ISC (file-icons)",
+    "color": ""
+  },
+  "scribus": {
+    "source": "https://raw.githubusercontent.com/scribusproject/scribus/HEAD/resources/iconsets/1_7_0/scribus-icon.svg",
+    "license": "GPL (project; the COPYING file was only partly read, exact version not checked)",
+    "color": "#095a87"
+  },
+  "sdkman": {
+    "source": "https://github.com/sdkman.png?size=460",
+    "license": "Apache-2.0 (sdkman-website repository, which holds the full SDKMAN! logo); no separate license found for the avatar",
+    "color": "#fb2127"
+  },
+  "shellcheck": {
+    "source": "https://icon-sets.iconify.design/file-icons/shellcheck/",
+    "license": "ISC (file-icons)",
+    "color": ""
+  },
+  "shotcut": {
+    "source": "https://shotcut.org/assets/img/favicon.svg",
+    "license": "GPL-3.0-only (project)",
+    "color": "#166988"
+  },
+  "slack": {
+    "source": "https://icon-sets.iconify.design/fa6-brands/slack/",
+    "license": "CC-BY-4.0 (Font Awesome Free)",
+    "color": "#4a154b"
+  },
+  "smartmontools": {
+    "source": "https://www.smartmontools.org/assets/img/favicon.svg",
+    "license": "GPL-2.0 (project); no separate license seen for the website artwork",
+    "color": "#2dd4bf"
+  },
+  "solaar": {
+    "source": "https://raw.githubusercontent.com/pwr-Solaar/Solaar/HEAD/share/solaar/icons/solaar-symbolic.svg",
+    "license": "GPL-2.0-only",
+    "color": "#009798"
+  },
+  "sqlitebrowser": {
+    "source": "https://raw.githubusercontent.com/sqlitebrowser/sqlitebrowser/HEAD/images/logo.svg",
+    "license": "CC BY 4.0 (stated inside the SVG); project is MPL-2.0 and GPL-3.0-or-later",
+    "color": ""
+  },
+  "strawberry": {
+    "source": "https://raw.githubusercontent.com/strawberrymusicplayer/strawberry/HEAD/data/icons/full/strawberry.png",
+    "license": "GPL-3.0 (project)",
+    "color": "#c70503"
+  },
+  "teams-for-linux": {
+    "source": "https://icon-sets.iconify.design/mdi/microsoft-teams/",
+    "license": "Apache-2.0 (Material Design Icons)",
+    "color": "#6264a7"
+  },
+  "terminator": {
+    "source": "https://raw.githubusercontent.com/gnome-terminator/terminator/HEAD/data/icons/HighContrast/scalable/apps/terminator.svg",
+    "license": "GPL-2.0",
+    "color": "#920503"
+  },
+  "timeshift": {
+    "source": "https://raw.githubusercontent.com/linuxmint/timeshift/HEAD/icons/timeshift.png",
+    "license": "GPL-2.0-or-later (project)",
+    "color": "#de3535"
+  },
+  "upscayl": {
+    "source": "https://raw.githubusercontent.com/upscayl/upscayl/HEAD/docs/logo/logo.svg",
+    "license": "AGPL-3.0 (project)",
+    "color": "#4791ce"
+  },
+  "valkey": {
+    "source": "https://icon-sets.iconify.design/selfhst/valkey-light/",
+    "license": "CC-BY-4.0 (selfh.st/icons)",
+    "color": "#6983ff"
+  },
+  "vesktop": {
+    "source": "https://raw.githubusercontent.com/Vencord/Vesktop/HEAD/build/icon.svg",
+    "license": "GPL-3.0-or-later (project)",
+    "color": "#eb7396"
+  },
+  "virt-manager": {
+    "source": "https://raw.githubusercontent.com/virt-manager/virt-manager/HEAD/data/icons/256x256/apps/virt-manager.png",
+    "license": "GPL-2.0-or-later",
+    "color": "#773747"
+  },
+  "vscode": {
+    "source": "https://icon-sets.iconify.design/mdi/microsoft-visual-studio-code/",
+    "license": "Apache-2.0 (Material Design Icons)",
+    "color": "#007acc"
+  },
+  "winetricks": {
+    "source": "https://raw.githubusercontent.com/Winetricks/winetricks/HEAD/src/winetricks.svg",
+    "license": "LGPL-2.1 (project)",
+    "color": "#cc0000"
+  },
+  "xournalpp": {
+    "source": "https://raw.githubusercontent.com/xournalpp/xournalpp/HEAD/ui/pixmaps/com.github.xournalpp.xournalpp.svg",
+    "license": "GPL-2.0 (project)",
+    "color": "#e66100"
+  },
+  "yazi": {
+    "source": "https://raw.githubusercontent.com/sxyazi/yazi/HEAD/assets/logo.png",
+    "license": "MIT (project)",
+    "color": "#f68838"
+  },
+  "yt-dlp": {
+    "source": "https://raw.githubusercontent.com/yt-dlp/yt-dlp/HEAD/.github/banner.svg",
+    "license": "Unlicense (project)",
+    "color": "#ff0000"
+  },
+  "zapzap": {
+    "source": "https://raw.githubusercontent.com/rafatosta/zapzap/HEAD/share/icons/com.rtosta.zapzap.svg",
+    "license": "GPL-3.0-or-later",
+    "color": "#2baf3a"
+  },
+  "zellij": {
+    "source": "https://raw.githubusercontent.com/zellij-org/zellij/HEAD/assets/logo.svg",
+    "license": "MIT (project)",
+    "color": "#7d9ebd"
+  },
+  "zoxide": {
+    "source": "https://raw.githubusercontent.com/ajeetdsouza/zoxide/HEAD/contrib/logo-light.svg",
+    "license": "MIT (project)",
+    "color": ""
+  },
+  "zsh-plugins": {
+    "source": "https://github.com/zsh-users.png?size=460",
+    "license": "not stated for the avatar; zsh-autosuggestions, one of the plugins, is MIT",
+    "color": ""
+  }
+}

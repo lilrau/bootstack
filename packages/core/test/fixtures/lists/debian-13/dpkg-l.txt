@@ -1,0 +1,80 @@
+Desired=Unknown/Install/Remove/Purge/Hold
+| Status=Not/Inst/Conf-files/Unpacked/halF-conf/Half-inst/trig-aWait/Trig-pend
+|/ Err?=(none)/Reinst-required (Status,Err: uppercase=bad)
+||/ Name                           Version                              Architecture Description
++++-==============================-====================================-============-================================================================================
+ii  adduser                        3.152                                all          add and remove users and groups
+ii  adwaita-icon-theme             48.1-1                               all          default icon theme of GNOME
+ii  alsa-topology-conf             1.2.5.1-3                            all          ALSA topology configuration files
+ii  alsa-ucm-conf                  1.2.14-1                             all          ALSA Use Case Manager configuration files
+ii  apt                            3.0.4                                amd64        commandline package manager
+ii  at-spi2-common                 2.56.2-1+deb13u2                     all          Assistive Technology Service Provider Interface (common files)
+ii  at-spi2-core                   2.56.2-1+deb13u2                     amd64        Assistive Technology Service Provider Interface (D-Bus core)
+ii  base-files                     13.8+deb13u8                         amd64        Debian base system miscellaneous files
+ii  base-passwd                    3.6.7                                amd64        Debian base system master password and group files
+ii  bash                           5.2.37-2+b10                         amd64        GNU Bourne Again SHell
+ii  bash-completion                1:2.16.0-7                           all          programmable completion for the bash shell
+ii  bsdutils                       1:2.41.5-0+deb13u1                   amd64        basic utilities from 4.4BSD-Lite
+ii  ca-certificates                20250419+deb13u1                     all          Common CA certificates
+ii  coreutils                      9.7-3                                amd64        GNU core utilities
+ii  cowsay                         3.03+dfsg2-8                         all          configurable talking cow
+ii  curl                           8.14.1-2+deb13u7                     amd64        command line tool for transferring data with URL syntax
+ii  dash                           0.5.12-12                            amd64        POSIX-compliant shell
+ii  dbus                           1.16.6-0+deb13u1                     amd64        simple interprocess messaging system (system message bus)
+ii  dbus-bin                       1.16.6-0+deb13u1                     amd64        simple interprocess messaging system (command line utilities)
+ii  dbus-daemon                    1.16.6-0+deb13u1                     amd64        simple interprocess messaging system (reference message bus)
+ii  dbus-session-bus-common        1.16.6-0+deb13u1                     all          simple interprocess messaging system (session bus configuration)
+ii  dbus-system-bus-common         1.16.6-0+deb13u1                     all          simple interprocess messaging system (system bus configuration)
+ii  dbus-user-session              1.16.6-0+deb13u1                     amd64        simple interprocess messaging system (systemd --user integration)
+ii  dconf-gsettings-backend:amd64  0.40.0-5                             amd64        simple configuration storage system - GSettings back-end
+ii  dconf-service                  0.40.0-5                             amd64        simple configuration storage system - D-Bus service
+ii  debconf                        1.5.91                               all          Debian configuration management system
+ii  debian-archive-keyring         2025.1                               all          OpenPGP archive certificates of the Debian archive
+ii  debianutils                    5.23.2                               amd64        Miscellaneous utilities specific to Debian
+ii  diffutils                      1:3.10-4                             amd64        File comparison utilities
+ii  dmsetup                        2:1.02.205-2                         amd64        Linux Kernel Device Mapper userspace library
+ii  dpkg                           1.22.22                              amd64        Debian package management system
+ii  fd-find                        10.2.0-1+b5                          amd64        Simple, fast and user-friendly alternative to find
+ii  findutils                      4.10.0-3                             amd64        utilities for finding files--find, xargs
+ii  firefox-esr                    153.9.0esr-1~deb13u1                 amd64        Mozilla Firefox web browser - Extended Support Release (ESR)
+ii  fontconfig                     2.15.0-2.3                           amd64        generic font configuration library - support binaries
+ii  fontconfig-config              2.15.0-2.3                           amd64        generic font configuration library - configuration
+ii  git                            1:2.47.3-0+deb13u1                   amd64        fast, scalable, distributed revision control system
+ii  hostname                       3.25                                 amd64        utility to set/show the host name or domain name
+ii  htop                           3.4.1-5                              amd64        interactive processes viewer
+ii  jq                             1.7.1-6+deb13u4                      amd64        lightweight and flexible command-line JSON processor
+ii  libasound2t64:amd64            1.2.14-1+deb13u1                     amd64        shared library for ALSA applications
+ii  libavahi-common3:amd64         0.8-16                               amd64        Avahi common library
+ii  libcap-ng0:amd64               0.8.5-4+b1                           amd64        alternate POSIX capabilities library
+ii  libcurl3t64-gnutls:amd64       8.14.1-2+deb13u7                     amd64        easy-to-use client-side URL transfer library (GnuTLS flavour)
+ii  libdrm-common                  2.4.124-2                            all          Userspace interface to kernel DRM services -- common files
+ii  libffi8:amd64                  3.4.8-2                              amd64        Foreign Function Interface library runtime
+ii  libgdk-pixbuf2.0-common        2.42.12+dfsg-4+deb13u1               all          GDK Pixbuf library - data files
+ii  libgomp1:amd64                 14.2.0-19                            amd64        GCC OpenMP (GOMP) support library
+ii  libice6:amd64                  2:1.1.1-1                            amd64        X11 Inter-Client Exchange library
+ii  libkeyutils1:amd64             1.6.3-6                              amd64        Linux Key Management Utilities (library)
+ii  libluajit-5.1-common           2.1.0+openresty20250117-2            all          OpenResty-maintained branch of LuaJIT (common files)
+ii  libnghttp3-9:amd64             1.8.0-1                              amd64        HTTP/3 library with QUIC and QPACK (library)
+ii  libpam-modules:amd64           1.7.0-5                              amd64        Pluggable Authentication Modules for PAM
+ii  libperl5.40:amd64              5.40.1-6+deb13u1                     amd64        shared Perl library
+ii  librsvg2-common:amd64          2.60.0+dfsg-1+deb13u1                amd64        SAX-based renderer library for SVG files (extra runtime)
+ii  libsensors5:amd64              1:3.6.2-2                            amd64        library to read temperature/voltage/fan sensors
+ii  libssh2-1t64:amd64             1.11.1-1+deb13u2                     amd64        SSH2 client-side library
+ii  libthai0:amd64                 0.1.29-2+b1                          amd64        Thai language support library
+ii  libuv1t64:amd64                1.50.0-2                             amd64        asynchronous event notification library - runtime library
+ii  libvterm0:amd64                0.3.3-3+b1                           amd64        abstract terminal library
+ii  libx264-164:amd64              2:0.164.3108+git31e19f9-2+b1         amd64        x264 video coding library
+ii  libxcb-xfixes0:amd64           1.17.0-2+b1                          amd64        X C Binding, xfixes extension
+ii  libxml2:amd64                  2.12.7+dfsg+really2.9.14-2.1+deb13u3 amd64        GNOME XML library
+ii  libxxhash0:amd64               0.8.3-2                              amd64        shared library for xxhash
+ii  media-types                    13.0.0                               all          List of standard media types and their usual file extension
+rc  nano                           8.4-1+deb13u1                        amd64        small, friendly text editor inspired by Pico
+ii  neovim                         0.10.4-8+deb13u1                     amd64        heavily refactored vim fork
+ii  ocl-icd-libopencl1:amd64       2.3.3-1                              amd64        Generic OpenCL ICD Loader
+ii  publicsuffix                   20250328.1952-0.1                    all          accurate, machine-readable list of domain name suffixes
+ii  ripgrep                        14.1.1-1+b4                          amd64        Recursively searches directories for a regex pattern
+ii  shared-mime-info               2.4-5+b2                             amd64        FreeDesktop.org shared MIME database and spec
+ii  tmux                           3.5a-3                               amd64        terminal multiplexer
+ii  vdpau-driver-all:amd64         1.5-3+b1                             amd64        Video Decode and Presentation API for Unix (driver metapackage)
+ii  vim                            2:9.1.1230-2+deb13u2                 amd64        Vi IMproved - enhanced vi editor
+ii  zsh                            5.9-8+b25                            amd64        shell with lots of features

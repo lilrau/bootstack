@@ -1,0 +1,4 @@
+Listing...
+git/stable,now 1:2.47.3-0+deb13u1 amd64 [installed]
+libgcc-s1/stable,now 14.2.0-19 i386 [installed]
+zsh/stable,now 5.9-8+b25 amd64 [installed]
