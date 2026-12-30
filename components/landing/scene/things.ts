@@ -42,20 +42,33 @@ function build(bulk: Bulk, parts: readonly (readonly [MeshStandardMaterial, read
 
 const ball = (x: number, y: number, z: number, wide: number, high: number, deep: number) => new SphereGeometry(1, ...(high > 0.38 ? ([48, 32] as const) : ([20, 14] as const))).scale(wide, high, deep).translate(x, y, z);
 
+/** How far the wings of the penguin are from its body when they rest. */
+export const WING = 0.42;
+
 /** A small figure of a penguin. It is nobody in particular. */
-export function penguin(): Thing {
+export function penguin(): Thing & { wings: readonly [left: Mesh, right: Mesh] } {
   const [coat, shirt, skin] = [plastic("#1c1c20", 0.6), plastic("#f6f4ef"), plastic("#ffb21a", 0.6)];
-  const wing = (side: number) => ball(0, -0.3, 0, 0.09, 0.36, 0.19).rotateZ(side * 0.42).translate(side * 0.5, 0.98, 0);
   const foot = (side: number) => ball(side * 0.24, 0.07, 0.24, 0.2, 0.08, 0.28);
   const eye = (side: number) => ball(side * 0.15, 1.36, 0.335, 0.125, 0.15, 0.07);
   const pupil = (side: number) => ball(side * 0.13, 1.35, 0.4, 0.055, 0.07, 0.03);
   const figure = build({ width: 1, depth: 0.9, height: 1.3 }, [
-    [coat, [ball(0, 0.66, 0, 0.55, 0.62, 0.48), ball(0, 1.32, 0, 0.4, 0.4, 0.37), wing(-1), wing(1), pupil(-1), pupil(1)]],
+    [coat, [ball(0, 0.66, 0, 0.55, 0.62, 0.48), ball(0, 1.32, 0, 0.4, 0.4, 0.37), pupil(-1), pupil(1)]],
     [shirt, [ball(0, 0.6, 0.2, 0.41, 0.49, 0.36), eye(-1), eye(1)]],
     [skin, [foot(-1), foot(1), ball(0, 1.2, 0.42, 0.15, 0.065, 0.2)]],
   ]);
-  for (const part of figure.group.children) part.scale.setScalar(0.72);
-  return figure;
+  // They hang from the shoulders, on the left and on the right of who looks at it.
+  const wingOf = (side: number) => {
+    const wing = new Mesh(ball(0, -0.3, 0, 0.09, 0.36, 0.19), coat);
+    wing.position.set(side * 0.5, 0.98, 0);
+    wing.rotation.z = side * WING;
+    wing.castShadow = wing.receiveShadow = true;
+    return wing;
+  };
+  const wings = [wingOf(-1), wingOf(1)] as const;
+  const body = new Group().add(...figure.group.children, ...wings);
+  body.scale.setScalar(0.72);
+  figure.group.add(body);
+  return { ...figure, wings };
 }
 
 /** A cup, for the time it takes. */

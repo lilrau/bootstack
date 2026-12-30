@@ -25,8 +25,8 @@ import type { KeyboardLayout } from "../keyboard/layout";
 import { KEY_HEIGHT, keyGeometry } from "./key-shape";
 import { drawLegends, LOGO, WORD } from "./legends";
 import { between, type Block, FIELD_OF_VIEW, lowest, mixShots, placeOf, placeShot, projectBy, slideLimits, under, type Pose, type Shot } from "./pose";
-import { createDecor } from "./decor";
-import { blockAt, type Bulk, findSpot, type Spot, type View } from "./spots";
+import { createDecor, type Eye } from "./decor";
+import { blockAt, findSpot, type View } from "./spots";
 import { createTale, type Frames, smooth, type Tale } from "./tale";
 
 /*
@@ -101,6 +101,8 @@ const APART = 0.03;
 const ALTOGETHER = 0.8;
 /** Steps of the story in a second. */
 const FASTEST = 2.2;
+/** How far the camera may step back from the rails, as shares of the size of a key. */
+const ZOOMS = [1, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64];
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
@@ -308,25 +310,40 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   /** Finds room for the small things around the rails and the small keyboard. */
   const furnish = (places: Frames) => {
     const stands = tale.stands();
-    const [atPlan, atScript, atReady, atEnter] = shots;
-    if (!decor || !stands || !atPlan || !atScript || !atReady || !atEnter) return;
+    const [, , atReady, atEnter] = shots;
+    if (!decor || !stands || !atReady || !atEnter) return;
     const { bulks } = decor;
-    const plan: View = { shot: atPlan, frame: places[0], blocks: stands.plan };
-    const script: View = { shot: atScript, frame: places[1], blocks: stands.script };
+    const rails = [stands.plan, stands.script] as const;
+    const both = [...stands.plan, ...stands.script];
+    /** The penguin comes first. The camera steps back until there is room for it. */
+    const withPenguin = (step: 0 | 1, wish: { x: number; y: number }) => {
+      for (const zoom of ZOOMS) {
+        const shot = tale.railShot(step, places, size, zoom);
+        if (!shot) break;
+        const view: View = { shot, frame: places[step], blocks: rails[step] };
+        const spot = findSpot(bulks.penguin, [view], wish, size, both);
+        if (!spot) continue;
+        shots[step] = shot;
+        return { view: { ...view, blocks: [...view.blocks, blockAt(spot, bulks.penguin)] }, spot };
+      }
+      const [shot] = shots.slice(step);
+      if (!shot) return null;
+      // Nowhere at all. Then it stands in front of something.
+      const view: View = { shot, frame: places[step], blocks: [] };
+      const spot = findSpot(bulks.penguin, [view], wish, size);
+      return spot && { view: { ...view, blocks: rails[step] }, spot };
+    };
+    const [plan, script] = [withPenguin(0, { x: 0.74, y: 0.66 }), withPenguin(1, { x: 0.8, y: 0.62 })];
+    if (!plan || !script) return;
+    const besides = (view: View, block: Block | null): View => ({ ...view, blocks: [...view.blocks, ...(block ? [block] : [])] });
+    const cup = findSpot(bulks.cup, [plan.view, script.view], { x: 0.84, y: 0.3 }, size, both);
+    const cupBlock = cup && blockAt(cup, bulks.cup);
     const ready: View = { shot: atReady, frame: places[2], blocks: [stands.deck] };
-    const enter: View = { shot: atEnter, frame: places[3], blocks: [stands.deck] };
-    const besides = (view: View, ...more: (Block | null)[]): View => ({ ...view, blocks: [...view.blocks, ...more.filter((block) => block !== null)] });
-    const taken = (spot: Spot | null, bulk: Bulk) => spot && blockAt(spot, bulk);
-    const cup = findSpot(bulks.cup, [plan, script], { x: 0.84, y: 0.3 }, size);
-    const cupBlock = taken(cup, bulks.cup);
-    const keys = findSpot(bulks.keys, [besides(plan, cupBlock), besides(script, cupBlock)], { x: 0.56, y: 0.86 }, size);
-    const keysBlock = taken(keys, bulks.keys);
     decor.arrange({
       cup,
-      keys,
-      penguin: [findSpot(bulks.penguin, [besides(plan, cupBlock, keysBlock)], { x: 0.74, y: 0.66 }, size), findSpot(bulks.penguin, [besides(script, cupBlock, keysBlock)], { x: 0.8, y: 0.62 }, size)],
-      stick: findSpot(bulks.stick, [ready, enter], { x: 0.16, y: 0.8 }, size),
-      rails: [stands.plan, stands.script],
+      keys: findSpot(bulks.keys, [besides(plan.view, cupBlock), besides(script.view, cupBlock)], { x: 0.56, y: 0.86 }, size, both),
+      penguin: [plan.spot, script.spot],
+      stick: findSpot(bulks.stick, [ready, { ...ready, shot: atEnter, frame: places[3] }], { x: 0.16, y: 0.8 }, size),
       deck: stands.deck,
       perch: stands.perch,
     });
@@ -368,6 +385,15 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     sun.target.updateMatrixWorld();
   };
 
+  /** The line of sight through a pixel. */
+  const sight = new Ray();
+  const box = new Box3();
+  const point = new Vector3();
+  const lookThrough = (x: number, y: number) => {
+    sight.origin.setFromMatrixPosition(camera.matrixWorld);
+    sight.direction.set((x / size.width) * 2 - 1, 1 - (y / canvasHeight) * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld).sub(sight.origin).normalize();
+  };
+
   let frame = 0;
   let last = 0;
   let disposed = false;
@@ -406,6 +432,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     }
     if (tale.spring(step)) moved = busy = true;
     if (decor?.paint(step)) busy = true;
+    if (decor?.show(told > 2.96 && tale.enter.goal !== 0, step)) moved = busy = true;
     let colored = false;
     for (const [index, state] of states.entries()) {
       if (state.next) {
@@ -452,8 +479,41 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     if (!frame && !disposed && visible) frame = requestAnimationFrame(draw);
   };
 
+  /** Keys and the penguin do not go through each other: it steps over those that lie, and the others fly over it. */
+  const apart = (state: KeyState, walker: { x: number; y: number; z: number }, width: number, loose: number) => {
+    const near = Math.hypot(Math.max(0, Math.abs(state.x - walker.x) - width / 2), Math.max(0, Math.abs(state.z - walker.z) - 0.5));
+    if (state.over < 0.8) {
+      const top = state.over + KEY_HEIGHT;
+      walker.y += Math.max(0, top - walker.y) * smooth((0.42 - near) / 0.2);
+      return;
+    }
+    const above = walker.y + 1.35 - state.over;
+    if (above > 0) state.over += above * smooth((2.2 - near) / 1.7) * loose;
+  };
+
+  const eye: Eye = {
+    seen(step, { x, y, z }) {
+      const shot = step === 0 ? null : shots[step - 1];
+      return projectBy(shot ? placeShot(shot, size) : placeOf(shown(), size, pan), size, new Vector3(x, y, z));
+    },
+    now: ({ x, y, z }) => project(x, y, z),
+    get floor() {
+      return size.height * 0.88;
+    },
+    under(place, height) {
+      lookThrough(place.x, place.y);
+      const far = (height - sight.origin.y) / sight.direction.y;
+      return { x: sight.origin.x + sight.direction.x * far, z: sight.origin.z + sight.direction.z * far };
+    },
+  };
+
   const place3d = () => {
+    // Where the penguin goes depends on what the camera sees.
+    aim();
     const going = smooth(settled);
+    tale.place(told, going);
+    decor?.place(told, going, tale.cases(told), eye);
+    const walker = told > 0 ? decor?.walker : null;
     for (const [index, state] of states.entries()) {
       const key = places[index];
       if (!key) continue;
@@ -468,6 +528,10 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
         state.over = mix(state.from.over, goal.y, going) + Math.sin(Math.PI * settled) * Math.min(1.4, far * 0.3);
       } else [state.x, state.z, state.over] = [goal.x, goal.z, goal.y];
       state.spin = goal.spin;
+      if (walker && way) apart(state, walker, key.width, way.loose);
+    }
+    if (walker) decor?.lift(walker.y);
+    for (const state of states) {
       const out = Math.max(0, state.y / PICKED);
       const flip = state.lean * 5.5 * state.spin;
       dummy.position.set(state.x, state.y + state.over, state.z);
@@ -476,21 +540,10 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       state.mesh.setMatrixAt(state.at, dummy.matrix);
     }
     for (const { mesh } of meshes) mesh.instanceMatrix.needsUpdate = true;
-    tale.place(told, going);
-    decor?.place(told, going, tale.enter.y);
   };
 
   /** Where a point of the keyboard is on the canvas, in CSS pixels. */
   const project = (x: number, y: number, z: number) => projectBy(camera.matrixWorldInverse, size, new Vector3(x, y, z));
-
-  /** The line of sight through a pixel. */
-  const sight = new Ray();
-  const box = new Box3();
-  const point = new Vector3();
-  const lookThrough = (x: number, y: number) => {
-    sight.origin.setFromMatrixPosition(camera.matrixWorld);
-    sight.direction.set((x / size.width) * 2 - 1, 1 - (y / canvasHeight) * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld).sub(sight.origin).normalize();
-  };
 
   let listener: (() => void) | null = null;
   const lost = (event: Event) => {

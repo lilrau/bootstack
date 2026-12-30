@@ -40,6 +40,12 @@ const SCRIPT = { tilt: 36, turn: -9 };
 /** How much larger the keys have to get for rails to stand side by side. One under the other reads better. */
 const WORTH = 1.18;
 
+/** When the small keyboard has all of its plain keys, in steps of the story. */
+const CLOSED = 2.86;
+/** How deep they wait inside the case. */
+const SUNK = 0.75;
+const riseOf = (progress: number, order: number) => smooth((progress - CLOSED + 0.28 - order * 0.1) / 0.18);
+
 const NAME = 0.56;
 const COMMAND = 0.6;
 const RAIL_HEIGHT = 0.95;
@@ -253,26 +259,40 @@ export function createTale({ scene, light, fonts, colors, widthOf }: TaleOptions
       // On the space bar, next to Enter.
       return { plan: on("name"), script: on("command"), deck, perch: { x: enter.x - enter.width / 2 - 0.8, z: enter.z } };
     },
+    /** The cases as they lie at a point of the story, with the plain keys that come up in them. */
+    cases(progress: number): Block[] {
+      const height = Math.max(0, KEY_HEIGHT + (riseOf(progress, 0) - 1) * SUNK);
+      return [...slabs.values()].filter(({ slab }) => slab.mesh.visible).map(({ now }) => ({ ...now, height }));
+    },
     /** From where things go to their new places. */
     depart() {
       for (const entry of slabs.values()) Object.assign(entry, { from: entry.now, grownFrom: entry.grown });
     },
+    /** The rails at the plan or at the script. A `zoom` below 1 leaves room around them. */
+    railShot(step: 0 | 1, frames: Frames, size: Size, zoom = 1): Shot | null {
+      if (!sizes) return null;
+      const block = railBlock(step === 0 ? sizes.name : sizes.command);
+      const [angle, align] = step === 0 ? [PLAN, { x: 0.3, y: 0.5 }] : [SCRIPT, { x: 0.35, y: 0.5 }];
+      const closest = frameShot(angle, block, frames[step], size, size.width / 15, align);
+      return zoom < 1 ? frameShot(angle, block, frames[step], size, closest.pitch * zoom, align) : closest;
+    },
     shots(frames: Frames, size: Size): Shot[] {
-      if (!sizes) return [];
-      const { name, command, columns, rows } = sizes;
-      const [plan, script, ready, press] = frames;
+      const [atPlan, atScript] = [this.railShot(0, frames, size), this.railShot(1, frames, size)];
+      if (!sizes || !atPlan || !atScript) return [];
+      const { columns, rows } = sizes;
+      const [, , ready, press] = frames;
       const deck: Block = { left: -columns / 2 - 0.4, right: columns / 2 + 0.4, far: deckAt - rows / 2 - 0.8, near: deckAt + rows / 2 + 0.4, height: 0.4 };
       const last: Block = { left: enter.x - enter.width / 2 - 0.2, right: enter.x + enter.width / 2 + 0.4, far: enter.z - 1, near: deckAt + rows / 2 + 0.4, height: 0.4, open: true };
       const [straight, turned] = [-9, 8].map((turn) => frameShot({ tilt: 38, turn }, last, press, size, size.width / 7, { x: 0.94, y: 0.75 })) as [Shot, Shot];
       return [
-        frameShot(PLAN, railBlock(name), plan, size, size.width / 15, { x: 0.3, y: 0.5 }),
-        frameShot(SCRIPT, railBlock(command), script, size, size.width / 15, { x: 0.35, y: 0.5 }),
+        atPlan,
+        atScript,
         frameShot({ tilt: 47, turn: 11 }, deck, ready, size, size.width / 10, { x: 0.7, y: 0.5 }),
         // Turned the other way it leaves more room for the text, which a low window needs.
         straight.pitch * 1.25 < turned.pitch ? turned : straight,
       ];
     },
-    /** Where the key of an app is, at a point of the story. Null for keys that stay where they are. */
+    /** Where the key of an app is, at a point of the story, and from 0 to 1 how free it is to go another way. Null for keys that stay where they are. */
     keyAt(app: number, progress: number, home: { x: number; z: number }) {
       const way = ways.get(app);
       if (!way) return null;
@@ -281,16 +301,16 @@ export function createTale({ scene, light, fonts, colors, widthOf }: TaleOptions
       if (progress <= 1 && name) {
         const t = leg(progress, 0.7);
         const over = Math.sin(Math.PI * t);
-        return { x: mix(home.x, name.x, smooth(t)), z: mix(home.z, name.z, smooth(t)), y: over * 3.4, spin: over };
+        return { x: mix(home.x, name.x, smooth(t)), z: mix(home.z, name.z, smooth(t)), y: over * 3.4, spin: over, loose: clamp(over * 4.5) };
       }
       if (progress <= 2 && name && command) {
         const t = smooth(progress - 1);
-        return { x: mix(name.x, command.x, t), z: mix(name.z, command.z, t), y: 0, spin: 0 };
+        return { x: mix(name.x, command.x, t), z: mix(name.z, command.z, t), y: 0, spin: 0, loose: 0 };
       }
       const start = command ?? home;
       const t = leg(progress - 2, 0.35);
       const over = Math.sin(Math.PI * t);
-      return { x: mix(start.x, deck.x, smooth(t)), z: mix(start.z, deck.z, smooth(t)), y: over * 1.6, spin: over * 0.35 };
+      return { x: mix(start.x, deck.x, smooth(t)), z: mix(start.z, deck.z, smooth(t)), y: over * 1.6, spin: over * 0.35, loose: clamp(over * 3) };
     },
     /** Puts everything else where it is at a point of the story. */
     place(progress: number, settled: number) {
@@ -298,7 +318,7 @@ export function createTale({ scene, light, fonts, colors, widthOf }: TaleOptions
       if (!group.visible) return;
       const toCommands = smooth(progress - 1);
       // The case is closed before the last keys come down on it.
-      const toDeck = smooth((progress - 2) / 0.8);
+      const toDeck = smooth((progress - 2) / 0.74);
       const shown = new Set<string>();
       for (const [index, rail] of rails.entries()) {
         const entry = slabs.get(rail.source);
@@ -324,16 +344,16 @@ export function createTale({ scene, light, fonts, colors, widthOf }: TaleOptions
         entry.slab.set(entry.now, entry.grown);
       }
       // Plain keys wait inside the case until it is closed.
-      const up = (order: number) => smooth((progress - 2.62 - order * 0.16) / 0.22);
+      const up = (order: number) => riseOf(progress, order);
       for (const { mesh, order } of plain) {
         const out = up(order);
         mesh.visible = out > 0;
-        mesh.position.y = (out - 1) * 0.75;
+        mesh.position.y = (out - 1) * SUNK;
       }
       if (enter.mesh) {
         const out = up(1);
         enter.mesh.visible = out > 0;
-        enter.mesh.position.set(enter.x, (out - 1) * 0.75 + enter.y, enter.z);
+        enter.mesh.position.set(enter.x, (out - 1) * SUNK + enter.y, enter.z);
       }
     },
     /** Lets Enter move by itself. True while it does. */

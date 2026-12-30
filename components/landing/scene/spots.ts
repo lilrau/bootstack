@@ -72,12 +72,16 @@ const meet = (one: Box, other: Box) => one.left < other.right + ROOM && one.righ
 
 export const blockAt = ({ x, z }: Spot, { width, depth, height }: Bulk): Block => ({ left: x - width / 2, right: x + width / 2, far: z - depth / 2, near: z + depth / 2, height: FOOT + height });
 
+/** How far a place is from a block, along the axis where it is farther. Less than 0 inside. */
+export const outside = ({ x, z }: Spot, { left, right, far, near }: Omit<Block, "height">) => Math.max(left - x, x - right, far - z, z - near);
+
 /**
  * The free place on the floor that is closest to a wish, which is a share of the
  * window in the first view. In the others it may be out of sight, but not in the
- * way. Null when there is no such place, and then the thing stays away.
+ * way. `solid` is what it may not stand on, seen or not. Null when there is no
+ * such place.
  */
-export function findSpot(bulk: Bulk, [main, ...others]: readonly [View, ...View[]], wish: { x: number; y: number }, size: Size): Spot | null {
+export function findSpot(bulk: Bulk, [main, ...others]: readonly [View, ...View[]], wish: { x: number; y: number }, size: Size, solid: readonly Block[] = []): Spot | null {
   const place = placeShot(main.shot, size);
   const back = place.clone().invert();
   const eye = new Vector3().applyMatrix4(back);
@@ -102,7 +106,7 @@ export function findSpot(bulk: Bulk, [main, ...others]: readonly [View, ...View[
     // Over the horizon.
     if (!(far > 0)) continue;
     const spot = { x: eye.x + through.x * far, z: eye.z + through.z * far };
-    if (free(spot)) return spot;
+    if (!solid.some((block) => outside(spot, block) < 0.8) && free(spot)) return spot;
   }
   return null;
 }
