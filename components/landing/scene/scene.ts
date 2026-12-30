@@ -280,6 +280,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   /** Whether the shadows and keys have to be put in their places again. */
   let stale = true;
 
+  /** Another window needs other shots, even of the same story. */
+  const prepared = () => !frames || (tale.known === next && !reframed && shots.length > 0);
   /** Takes several frames, so on the first screen it waits until nobody presses keys anymore. */
   const prepare = () => {
     if (!next || !frames) return;
@@ -426,7 +428,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       told = Math.abs(off) < 0.0005 ? wanted : told + Math.max(-most, Math.min(most, off * (1 - Math.exp(-step * 13))));
       moved = busy = true;
     }
-    if (told > 0 && tale.known !== next) prepare();
+    if (told > 0 && !prepared()) prepare();
     if (settled < 1) {
       settled = Math.min(1, settled + step / 0.8);
       moved = busy = true;
@@ -476,7 +478,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     last = 0;
     clearTimeout(ahead);
     // Otherwise the first turn of the wheel would have to wait for it.
-    if (told === 0 && tale.known !== next) ahead = window.setTimeout(() => !frame && !disposed && told === 0 && prepare(), 500);
+    if (told === 0 && !prepared()) ahead = window.setTimeout(() => !frame && !disposed && told === 0 && prepare(), 500);
   };
 
   const invalidate = () => {

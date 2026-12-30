@@ -11,18 +11,48 @@ const onPage = (element: HTMLElement): Step => {
   return { top: top + window.scrollY, height };
 };
 
+const LEFT = "bootstack:left";
+
+/** For whoever comes back from the builder. */
+function leaveAt(top: number, href: string) {
+  try {
+    sessionStorage.setItem(LEFT, JSON.stringify({ top, href, size: [window.innerWidth, window.innerHeight] }));
+  } catch {
+    // Then the way back ends where the browser thinks it does.
+  }
+}
+
+/**
+ * Where the page was left, if this is the way back to it. The browser has gone
+ * there already, but in the page without its stage, which is much shorter.
+ */
+function placeLeft(): number | null {
+  try {
+    const left = JSON.parse(sessionStorage.getItem(LEFT) ?? "null") as { top: number; href: string; size: number[] } | null;
+    sessionStorage.removeItem(LEFT);
+    if (!left || left.href !== location.href || left.size.join() !== [window.innerWidth, window.innerHeight].join()) return null;
+    const most = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    return Math.abs(window.scrollY - Math.min(left.top, most)) < 4 ? left.top : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Turns the page into the stage of the story, and tells the scene how far somebody has scrolled. */
 export function followPage(scene: KeyboardScene, hero: HTMLElement, onTravel: (progress: number) => void): () => void {
   const page = hero.parentElement as HTMLElement;
-  // The steps get higher. Whoever is reading one stays with it.
-  const reading = stepsOf().findLastIndex((step) => step.getBoundingClientRect().top < window.innerHeight / 2);
-  const inStep = reading > 0 && (stepsOf()[reading]?.getBoundingClientRect().bottom ?? 0) > 0;
+  // The steps get higher, or lower again. Whoever is reading one stays with it, and so does whoever is past all of them.
   const toggle = (on: boolean) => {
+    const reading = stepsOf().findLastIndex((step) => step.getBoundingClientRect().top < window.innerHeight / 2);
+    const end = page.getBoundingClientRect().bottom;
     if (on) page.dataset.stage = "";
     else delete page.dataset.stage;
-    if (inStep) stepsOf()[reading]?.scrollIntoView({ behavior: "instant" });
+    if (end < window.innerHeight / 2) window.scrollBy({ top: page.getBoundingClientRect().bottom - end, behavior: "instant" });
+    else if (reading > 0) stepsOf()[reading]?.scrollIntoView({ behavior: "instant" });
   };
+  const back = placeLeft();
   toggle(true);
+  if (back !== null) window.scrollTo({ top: back, behavior: "instant" });
   let steps = stepsOf().map(onPage);
   const update = (now = false) => {
     const progress = progressOf(steps, window.scrollY, document.documentElement.clientHeight);
@@ -49,7 +79,16 @@ export function followPage(scene: KeyboardScene, hero: HTMLElement, onTravel: (p
     seen = now;
     update();
   };
-  const onScroll = () => update();
+  // By the time this page is gone, the address is that of the next one.
+  let last = [window.scrollY, location.href] as const;
+  const onScroll = () => {
+    // The next page scrolls too, and may do so before this one is gone.
+    if (!page.isConnected) return;
+    last = [window.scrollY, location.href];
+    update();
+  };
+  const leave = () => leaveAt(...last);
+  window.addEventListener("pagehide", leave);
   const sizes = new ResizeObserver(measure);
   sizes.observe(page);
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -65,6 +104,8 @@ export function followPage(scene: KeyboardScene, hero: HTMLElement, onTravel: (p
   enter?.addEventListener("focusin", show);
   return () => {
     sizes.disconnect();
+    window.removeEventListener("pagehide", leave);
+    if (!page.isConnected) leave();
     window.removeEventListener("scroll", onScroll);
     for (const type of Object.keys(how)) enter?.removeEventListener(type, touch);
     enter?.removeEventListener("focusin", show);

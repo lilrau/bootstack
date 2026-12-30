@@ -58,6 +58,14 @@ describe("the small keyboard", () => {
   );
 });
 
+it("keeps a few keys out from behind who stands on the space bar", () => {
+  for (const widths of [[1], [2], [1, 1]]) {
+    const { keys, plain } = layoutDeck(widths);
+    const space = plain.at(-1);
+    for (const { column, width } of keys) expect(column + width).toBeLessThanOrEqual(space?.column ?? 0);
+  }
+});
+
 it("closes the small keyboard whatever keys are twice as wide", () => {
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

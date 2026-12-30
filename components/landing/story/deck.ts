@@ -55,7 +55,8 @@ function fill(widths: readonly number[], columns: number, rows: number, left: nu
     }
     // In turns at the end and at the start, and at both when it is a lot.
     const rest = spare + room;
-    const before = rest > 3 ? Math.floor(rest / 2) : row % 2 === 0 ? 0 : rest;
+    // A few keys alone stay on the left, where nothing on the space bar stands in front of them.
+    const before = rows === 1 && rest > 3 ? Math.max(0, 2 - (columns - rest)) : rest > 3 ? Math.floor(rest / 2) : row % 2 === 0 ? 0 : rest;
     if (before > 0) plain.push({ column: 0, row, width: before, legend: "" });
     if (rest > before) plain.push({ column: columns - rest + before, row, width: rest - before, legend: "" });
     for (const place of places) keys.push({ ...place, column: place.column + before });

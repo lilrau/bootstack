@@ -183,6 +183,8 @@
   /* The page tells where it is by itself: the index of the story, and the scene. */
   :root:has(.floor) {
     scrollbar-width: none;
+    /* Where a phone shows what is beyond the end of the page. */
+    background: #1c1c20;
   }
   .floor {
     position: relative;
@@ -998,7 +1000,8 @@
       grid-column-end: span 2;
     }
     /* Exactly one window. The flat keyboard may be higher, but nobody sees it anymore. */
-    .hero:has(> [data-solid]) {
+    .hero:has(> [data-solid]),
+    .story[data-stage] .hero {
       height: calc(100svh - var(--spacing-header) + var(--below, 0px));
       min-height: 0;
     }

@@ -156,22 +156,40 @@ test("the 3D keyboard tells the story down to the Enter key, which opens the bui
   expect(enter.x).toBeGreaterThan(300);
   expect(enter.x + enter.width).toBeLessThan(1100);
   expect(enter.width).toBeGreaterThan(200);
+  const left = await page.evaluate(() => window.scrollY);
   await page.mouse.click(enter.x + enter.width / 2, enter.y + enter.height / 2);
   await expect(page).toHaveURL(/dashboard/);
   await expect(app(page, "git")).toBeChecked();
+
+  // The way back ends at the same key, although the page is much shorter until the scene is there.
+  await page.goBack();
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+  await expect(page.locator(".enter-key")).toHaveAttribute("data-here", "", { timeout: 20_000 });
+  expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(left, -1);
+  // Without a graphics card from here on, the same step goes on in its flat version.
+  await canvas(page).evaluate((element) => (element as HTMLCanvasElement).getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext());
+  await expect(canvas(page)).not.toHaveAttribute("data-ready");
+  await expect(page.locator("#enter").getByRole("heading")).toBeInViewport();
+  await expect(page.locator("#enter").getByRole("link", { name: "Continue with 1 app" })).toBeInViewport();
 });
 
 test("Enter works as soon as the small keyboard is closed, and stays under a pointer at its edge", async ({ page }) => {
-  await page.setViewportSize({ width: 1100, height: 640 });
+  await page.setViewportSize({ width: 1100, height: 700 });
   await allowSoftware(page);
   await page.goto("/");
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+  // The story is laid out by now, and another window needs it anew.
+  await settle(page);
+  await page.waitForTimeout(700);
+  await page.setViewportSize({ width: 1100, height: 640 });
+  await settle(page);
   await page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: "Ready" }).click();
   const key = page.locator(".enter-key");
   await expect(key).toHaveAttribute("data-here", "", { timeout: 20_000 });
   await settle(page);
   const before = await key.boundingBox();
   if (!before) throw new Error("Enter is not on screen");
+  expect(before.width).toBeGreaterThan(200);
   const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
   await page.mouse.move(x, y);
   await settle(page);
