@@ -410,6 +410,9 @@
       translate var(--time-release) var(--ease-release),
       box-shadow var(--time-release) var(--ease-release);
   }
+  .keyboard-group[data-running] .keycap[data-app] {
+    transition-delay: calc(var(--place) * 24ms);
+  }
   .keycap[data-key] {
     --rise: calc(var(--pitch) * 0.16);
     translate: 0 calc(var(--pitch) * -0.06);

@@ -14,6 +14,8 @@ interface FlatKeyboardProps {
   down: ReadonlySet<string>;
   picked: readonly LandingApp[];
   active: number;
+  /** The category that was just pressed. Its keys follow one after the other. */
+  running: number | null;
   onScroll: () => void;
 }
 
@@ -21,13 +23,13 @@ interface FlatKeyboardProps {
  * The keyboard in HTML. It is the real control even when the 3D scene is on
  * screen, and what everybody sees who has no WebGL or asked for less motion.
  */
-export const FlatKeyboard = memo(function FlatKeyboard({ apps, categories, distro, down, picked, active, onScroll }: FlatKeyboardProps) {
+export const FlatKeyboard = memo(function FlatKeyboard({ apps, categories, distro, down, picked, active, running, onScroll }: FlatKeyboardProps) {
   const copy = useCopy();
   const chosen = new Set(picked.map((app) => app.id));
   const counts = categories.map(({ count }) => count);
   const wide = layoutKeyboard(counts, WIDE);
   const strip = layoutKeyboard(counts, STRIP);
-  const key = (app: LandingApp, index: number) => (
+  const key = (app: LandingApp, index: number, place: number) => (
     <span
       key={app.id}
       role="option"
@@ -39,7 +41,7 @@ export const FlatKeyboard = memo(function FlatKeyboard({ apps, categories, distr
       data-key={down.has(app.id) && app.source ? app.source : undefined}
       data-double={[wide.apps[index]?.width === 2 && "wide", strip.apps[index]?.width === 2 && "strip"].filter(Boolean).join(" ") || undefined}
       className="keycap"
-      style={{ "--i": index } as CSSProperties}
+      style={{ "--i": index, "--place": place } as CSSProperties}
     >
       <AppGlyph id={app.id} name={app.name} />
     </span>
@@ -53,7 +55,7 @@ export const FlatKeyboard = memo(function FlatKeyboard({ apps, categories, distr
             const [large, small] = [layoutGroup(count, WIDE), layoutGroup(count, STRIP)];
             const name = copy.keyboard.categories[id] ?? id;
             return (
-              <div key={id} role="group" aria-label={name} data-group={group} className="keyboard-group" style={{ "--wide": large.columns, "--strip": small.columns } as CSSProperties}>
+              <div key={id} role="group" aria-label={name} data-group={group} data-running={group === running || undefined} className="keyboard-group" style={{ "--wide": large.columns, "--strip": small.columns } as CSSProperties}>
                 {/* Picks the whole group. A listbox can only have options, so it is one. */}
                 <span
                   role="option"
@@ -66,7 +68,7 @@ export const FlatKeyboard = memo(function FlatKeyboard({ apps, categories, distr
                 >
                   {name}
                 </span>
-                {apps.slice(start, start + count).map((app, index) => key(app, start + index))}
+                {apps.slice(start, start + count).map((app, index) => key(app, start + index, index))}
                 <Fillers count={large.empty} className="max-lg:hidden" />
                 <Fillers count={small.empty} className="lg:hidden" />
               </div>

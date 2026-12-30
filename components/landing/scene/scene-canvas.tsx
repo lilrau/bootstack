@@ -281,11 +281,8 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
     onPoint(held.index);
     if (held.index === null) return;
     onPress(held.index);
-    const category = held.index - apps.length;
-    if (category < 0) return;
-    if (!categories[category]?.full) scene.current?.hop(category);
     // A mouse already moves the keyboard by itself.
-    if (event.pointerType !== "mouse") bringIn(held.index, 0.5);
+    if (held.index >= apps.length && event.pointerType !== "mouse") bringIn(held.index, 0.5);
   };
 
   return (

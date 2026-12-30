@@ -57,11 +57,19 @@ export function Keyboard() {
     pointAt(event.type === "pointerleave" ? null : indexOf(event.target));
   };
 
+  const [running, setRunning] = useState<number | null>(null);
+  useEffect(() => {
+    if (running === null) return;
+    const timer = setTimeout(() => setRunning(null), 1200);
+    return () => clearTimeout(timer);
+  }, [running]);
+
   const press = (index: number) => {
     const app = apps[index];
     if (app?.source) wallChoice.toggle(app.id);
     const category = categories[index - apps.length];
     if (!category) return;
+    setRunning(index - apps.length);
     if (!isFull(category)) return wallChoice.pick(category.here);
     // Also those that this distro lacks, or they would come back with the next one.
     wallChoice.drop(apps.slice(category.start, category.start + category.count).map(({ id }) => id));
@@ -138,7 +146,7 @@ export function Keyboard() {
       <p data-clear className="keyboard-note" aria-hidden={example.length === 0} data-shown={example.length > 0 || undefined}>
         {copy.keyboard.example}
       </p>
-      <FlatKeyboard apps={apps} categories={categories} distro={distro.name} down={down} picked={picked} active={active} onScroll={follow} />
+      <FlatKeyboard apps={apps} categories={categories} distro={distro.name} down={down} picked={picked} active={active} running={running} onScroll={follow} />
       {pointed ? <KeyLabel pointed={pointed} app={apps[pointed.index]} category={categories[pointed.index - apps.length]} distro={distro.name} ring={solid && ring} /> : null}
     </div>
   );

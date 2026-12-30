@@ -68,7 +68,23 @@ interface KeyState {
   lean: number;
   color: Color;
   legend: Color;
+  /** What it goes to, and what comes after that in some seconds. */
+  look: Look | null;
+  next: Look | null;
+  wait: number;
 }
+
+interface Look {
+  color: Color;
+  legend: Color;
+  picked: boolean;
+}
+
+const sameLook = (one: Look | null, other: Look | null) => one === other || (!!one && !!other && one.picked === other.picked && one.color.equals(other.color) && one.legend.equals(other.legend));
+
+/** Seconds from one key to the next when many change, and what all of them may take. */
+const APART = 0.03;
+const ALTOGETHER = 0.8;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
@@ -193,7 +209,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       const made = cast({ width }, those.length, those.map(([index]) => (kind === "app" ? index : apps.length + words.indexOf(categories[index - apps.length] ?? ""))), spread);
       meshes.push(made);
       for (const [at, [index]] of those.entries()) {
-        states[index] = { ...made, at, y: 0, speed: 0, lean: kind === "app" ? (((index * 7919) % 101) / 50 - 1) * 0.16 : 0, color: plainColors[0].clone(), legend: plainColors[1].clone() };
+        states[index] = { ...made, at, y: 0, speed: 0, lean: kind === "app" ? (((index * 7919) % 101) / 50 - 1) * 0.16 : 0, color: plainColors[0].clone(), legend: plainColors[1].clone(), look: null, next: null, wait: 0 };
       }
     }
   }
@@ -208,11 +224,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       inks.needsUpdate = true;
     }
   };
-  let looks: { color: Color; legend: Color; picked: boolean }[] = [];
   let pointed: number | null = null;
   let held: number | null = null;
-  /** How many apps a change of many keys has reached. Starts past all of them. */
-  let wave = apps.length;
 
   /* The camera. */
   const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 10, 20000);
@@ -267,11 +280,15 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       busy = true;
     } else pan = panTarget;
 
-    wave += step * 420;
     let moved = false;
     let colored = false;
     for (const [index, state] of states.entries()) {
-      const look = looks[index];
+      if (state.next) {
+        state.wait -= step;
+        busy = true;
+        if (state.wait <= 0) [state.look, state.next] = [state.next, null];
+      }
+      const { look } = state;
       if (!look) continue;
       const target = held === index ? PRESSED : (look.picked ? PICKED : 0) + (pointed === index ? POINTED : 0);
       if (Math.abs(target - state.y) > 0.001 || Math.abs(state.speed) > 0.01) {
@@ -287,14 +304,11 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       const legendOff = Math.abs(state.legend.r - look.legend.r) + Math.abs(state.legend.g - look.legend.g);
       if (off + legendOff > 0.004) {
         busy = true;
-        // A change of many keys runs over the keyboard from the first one to the last.
-        if (index < wave || index >= apps.length) {
-          const amount = 1 - Math.exp(-step * 14);
-          state.color.lerp(look.color, amount);
-          state.legend.lerp(look.legend, amount);
-          paint(state);
-          colored = true;
-        }
+        const amount = 1 - Math.exp(-step * 14);
+        state.color.lerp(look.color, amount);
+        state.legend.lerp(look.legend, amount);
+        paint(state);
+        colored = true;
       }
     }
     if (moved) {
@@ -383,22 +397,31 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       if (now) pan = target;
       invalidate();
     },
+    /** One key after the other, and at once for a single one. */
     look(next: readonly KeyLook[], now = false) {
-      const before = looks;
-      looks = next.map(({ cap: color, legend, picked }) => ({ color: new Color(color), legend: new Color(legend), picked }));
-      // A key somebody presses gets its color at once. Only many at a time make a wave.
-      const changed = looks.flatMap(({ color }, index) => (before[index]?.color.equals(color) ? [] : [index]));
-      if (changed.length > 12) wave = changed[0] ?? 0;
-      if (now) {
-        for (const [index, state] of states.entries()) {
-          const look = looks[index];
-          if (!look) continue;
+      const changed: KeyState[] = [];
+      for (const [index, { cap, legend, picked }] of next.entries()) {
+        const state = states[index];
+        if (!state) continue;
+        const look: Look = { color: new Color(cap), legend: new Color(legend), picked };
+        // Already on its way there.
+        if (state.next && sameLook(state.next, look)) continue;
+        state.next = null;
+        if (now) {
+          state.look = look;
           state.color.copy(look.color);
           state.legend.copy(look.legend);
           paint(state);
+        } else if (!sameLook(state.look, look)) {
+          state.next = look;
+          // The key of a category is the one that was pressed, so it goes first.
+          if (index < apps.length) changed.push(state);
+          else changed.unshift(state);
         }
-        showPaint();
       }
+      const apart = Math.min(APART, ALTOGETHER / changed.length);
+      for (const [order, state] of changed.entries()) state.wait = order * apart;
+      if (now) showPaint();
       invalidate();
     },
     point(index: number | null) {
@@ -410,20 +433,6 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       if (held === index) return;
       held = index;
       invalidate();
-    },
-    /** The keys of a category jump, one column after the other. */
-    hop(category: number) {
-      const over = layout.categories[category];
-      if (!over) return;
-      for (const [index, { column }] of layout.apps.entries()) {
-        const along = column - over.column;
-        if (along < 0 || along >= over.width) continue;
-        setTimeout(() => {
-          const state = states[index];
-          if (state) state.speed += 20;
-          invalidate();
-        }, along * 45);
-      }
     },
     /** Which key is seen at a pixel. After the apps come the categories. */
     keyAt(x: number, y: number): number | null {
