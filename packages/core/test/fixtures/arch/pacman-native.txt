@@ -1,0 +1,6 @@
+base
+cowsay
+fd
+git
+ripgrep
+tree

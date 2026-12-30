@@ -1,0 +1,145 @@
+import { app, expect, expectAccessible, pick, stack, summary, switchDistro, test, view } from "./fixtures";
+
+test("the whole journey works on a phone", async ({ page }) => {
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await page.goto("/");
+  expect(await overflow(), "sideways scroll").toBe(0);
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("menuitem", { name: "Catalog" }).click();
+  await expect(page.locator("#catalog")).toBeInViewport();
+
+  await page.goto("/dashboard");
+  await expect(page.getByText("Your setup is empty")).toBeVisible();
+  await switchDistro(page, "Fedora");
+  await stack(page, "Minimal").click();
+  await page.getByLabel("Search apps").fill("steam");
+  await pick(page, "steam");
+  await expect(app(page, "steam")).toBeChecked();
+  expect(await overflow(), "sideways scroll").toBe(0);
+
+  await page.getByRole("button", { name: /^See the plan for 8 apps/ }).click();
+  await expect(summary(page)).toHaveText("8 apps for Fedora");
+  await expect(view(page).getByRole("heading", { name: "Install Fedora packages" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download script" })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: "Copy", exact: true })).toBeInViewport({ ratio: 1 });
+  await expectAccessible(page);
+
+  // Touch has no hover: every action is in sight.
+  await page.getByRole("button", { name: "Remove Steam" }).click();
+  await expect(summary(page)).toHaveText("7 apps for Fedora");
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download script" }).click();
+  expect((await downloading).suggestedFilename()).toBe("bootstack-fedora.sh");
+  await page.getByRole("button", { name: "Close" }).click();
+  await expect(app(page, "steam")).not.toBeChecked();
+});
+
+test("the header fits phones and tablets, also with a longer button", async ({ page }) => {
+  await page.goto("/");
+  const header = page.getByRole("banner");
+  const button = header.getByRole("link", { name: /^(Build your setup|Continue with)/ });
+  const fits = async () => {
+    for (const width of [320, 360, 375, 390, 768, 800, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      const { left, right, top } = await button.evaluate((link) => link.getBoundingClientRect());
+      expect(left, `at ${width}px`).toBeGreaterThan(0);
+      expect(right, `at ${width}px`).toBeLessThanOrEqual(width - 16);
+      expect(top, `at ${width}px`).toBeGreaterThanOrEqual(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `sideways scroll at ${width}px`).toBe(width);
+    }
+  };
+  await fits();
+  // A dozen, for the widest text that is likely.
+  for (const square of (await page.getByRole("option").all()).slice(0, 12)) await square.tap();
+  await expect(button).toHaveText("Continue with 12 apps");
+  await fits();
+});
+
+test("a tap on the wall names the source for as long as it takes to read it", async ({ page }) => {
+  await page.goto("/");
+  const label = page.getByTestId("wall-label");
+  const firefox = page.getByRole("option", { name: /^Firefox,/ });
+  await firefox.tap();
+  await expect(firefox).toHaveAttribute("aria-selected", "true");
+  await expect(label).toHaveText(/^Firefox.+/);
+  // The second tap takes the app out again, and still says what it was about.
+  await firefox.tap();
+  await expect(firefox).toHaveAttribute("aria-selected", "false");
+  await expect(label).toHaveText(/^Firefox.+/);
+  await page.getByRole("heading", { level: 1 }).tap();
+  await expect(label).toBeHidden();
+});
+
+test("a section chosen in the menu gets the focus", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu" }).press("Enter");
+  await page.getByRole("menuitem", { name: "Terminal" }).press("Enter");
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(page.locator("#terminal")).toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Copy the command" })).toBeFocused();
+});
+
+test("importing a list fits a phone", async ({ page }) => {
+  await page.goto("/dashboard");
+  await page.getByRole("button", { name: "Import or compare" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("git\nvlc\nhtop");
+  await dialog.getByRole("button", { name: "Add 3 items" }).click();
+  await expect(page.getByRole("button", { name: /^See the plan for 3 apps/ })).toBeVisible();
+});
+
+test("names from another distro can be chosen on a phone", async ({ page }) => {
+  await page.goto("/dashboard");
+  await switchDistro(page, "Fedora");
+  await page.getByRole("button", { name: "Import or compare" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("textbox").fill("git 2.55.0-1\nxdg-desktop-portal-hyprland 1.3-1\ncups 2:2.4-1\nunzip 6.0-23");
+  const unchecked = dialog.getByRole("region", { name: "Not in the catalog, not checked on Fedora" });
+  expect((await unchecked.getByRole("button", { name: "Choose all" }).boundingBox())?.height, "the long title must not squeeze the button").toBeLessThan(30);
+  await unchecked.getByText("cups").click();
+  await expect(unchecked.getByRole("checkbox", { name: "cups" })).toBeChecked();
+  expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  await expectAccessible(page, "[role=dialog]");
+  await dialog.getByRole("button", { name: "Add 3 items" }).click();
+  await expect(page.getByRole("button", { name: /^See the plan for 1 app and 2 packages/ })).toBeVisible();
+});
+
+test("the plan stays one tap away on a phone held sideways", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto("/dashboard");
+  await stack(page, "Minimal").click();
+  await expect(page.getByRole("button", { name: /^See the plan for 7 apps/ })).toBeInViewport({ ratio: 1 });
+  await page.mouse.wheel(0, 3000);
+  await page.getByRole("button", { name: /^See the plan for 7 apps/ }).click();
+  await expect(summary(page)).toHaveText(/^7 apps/);
+});
+
+test("the labels of the plan's buttons fit narrow phones", async ({ page }) => {
+  await page.goto("/dashboard");
+  await stack(page, "Minimal").click();
+  for (const width of [320, 360, 375, 412]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.getByRole("button", { name: /^See the plan/ }).click();
+    for (const tab of ["Plan", "Script", "README"]) {
+      await page.getByRole("tab", { name: tab, exact: true }).click();
+      const download = page.getByRole("button", { name: /^Download/ });
+      await expect(download).toBeVisible();
+      const spare = await download.evaluate((button) => {
+        const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+        const shown: DOMRect[] = [];
+        while (texts.nextNode()) {
+          // Text for screen readers is there too, clipped to one pixel.
+          if ((texts.currentNode.parentElement?.getBoundingClientRect().width ?? 0) <= 1) continue;
+          const range = document.createRange();
+          range.selectNodeContents(texts.currentNode);
+          shown.push(range.getBoundingClientRect());
+        }
+        const { left, right } = button.getBoundingClientRect();
+        return Math.min(...shown.map((rect) => Math.min(rect.left - left, right - rect.right)));
+      });
+      expect(spare, `${tab} at ${width}px`).toBeGreaterThanOrEqual(4);
+    }
+    await page.getByRole("button", { name: "Close" }).click();
+  }
+});

@@ -1,0 +1,40 @@
+Loading repository data...
+Reading installed packages...
+
+S  | Name                              | Summary                      | Type
+---+-----------------------------------+------------------------------+--------
+i+ | aaa_base                          | openSUSE Base Package        | package
+i  | alts                              | Helper for executing prefe-> | package
+i+ | bash                              | The GNU Bourne-Again Shell   | package
+i  | bash-sh                           | Handle behaviour of /bin/sh  | package
+i  | boost-license1_86_0               | Boost License                | package
+i  | branding-openSUSE                 | openSUSE Leap 16.0 Brand F-> | package
+i+ | ca-certificates                   | Utilities for system wide -> | package
+i+ | ca-certificates-mozilla           | CA certificates for OpenSSL  | package
+i+ | coreutils                         | GNU Core Utilities           | package
+i+ | cracklib-dict-small               | Small dictionary for crack-> | package
+i  | crypto-policies                   | System-wide crypto policies  | package
+i  | cups-config                       | CUPS library configuration-> | package
+i+ | curl                              | A Tool for Transferring Da-> | package
+i  | dbus-1-common                     | D-BUS message bus configur-> | package
+i+ | fd                                | An alternative to the "fin-> | package
+i+ | git                               | Fast, scalable, distribute-> | package
+i+ | htop                              | An Interactive text-mode P-> | package
+i+ | jq                                | A lightweight and flexible-> | package
+i  | libbrotlicommon1                  | Common Library for Brotli -> | package
+i  | libgdbm6                          | GNU dbm key/data database    | package
+i  | libluv1                           | Lua bindings for libluv as-> | package
+i  | libsratom-0-0                     | A library for serialising -> | package
+i  | libXext6                          | Common extensions to the X-> | package
+i+ | MozillaFirefox                    | Mozilla Firefox Web Browser  | package
+i+ | neovim                            | Vim-fork focused on extens-> | package
+i  | openSUSE-Leap-16.0-57             | Security update for curl     | patch
+i  | openSUSE-Leap-16.0-501            | Security update for Mozill-> | patch
+i  | openSUSE-Leap-16.0-1000           | Recommended update for net-> | patch
+i  | openSUSE-Leap-16.0-1554           | Recommended update for gnu-> | patch
+i  | openSUSE-Leap-16.0-2045           | Security update for pcre2    | patch
+i  | pam                               | A Security Tool that Provi-> | package
+i+ | ripgrep                           | A search tool that combine-> | package
+i+ | tmux                              | Terminal multiplexer         | package
+i+ | vim                               | Vi IMproved                  | package
+i+ | zsh                               | Shell with comprehensive c-> | package

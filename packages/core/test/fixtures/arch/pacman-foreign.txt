@@ -1,0 +1,4 @@
+yay-bin
+yay-bin-debug
+google-chrome
+downgrade

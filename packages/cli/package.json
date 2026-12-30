@@ -1,0 +1,22 @@
+{
+  "name": "bootstack-cli",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Plan, generate, apply and capture Linux setups from the terminal.",
+  "repository": "github:lilrau/bootstack",
+  "bin": {
+    "bootstack": "./dist/bootstack.mjs"
+  },
+  "files": ["dist"],
+  "engines": {
+    "node": ">=18.19"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs"
+  },
+  "devDependencies": {
+    "@bootstack/core": "workspace:*",
+    "esbuild": "^0.28.2"
+  }
+}

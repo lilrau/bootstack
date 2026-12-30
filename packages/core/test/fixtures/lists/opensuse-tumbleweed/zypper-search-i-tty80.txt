@@ -1,0 +1,40 @@
+Loading repository data...
+Reading installed packages...
+
+S  | Name                                 | Summary                   | Type
+---+--------------------------------------+---------------------------+--------
+i+ | aaa_base                             | openSUSE Base Package     | package
+i  | alts                                 | Helper for executing pr-> | package
+i+ | bash                                 | The GNU Bourne-Again Sh-> | package
+i  | bash-sh                              | Handle behavior of /bin-> | package
+i  | binaryen                             | Compiler infrastructure-> | package
+i  | boost-license1_93_0                  | Boost License             | package
+i  | branding-openSUSE                    | openSUSE Tumbleweed Bra-> | package
+i  | bubblewrap                           | Core execution tool for-> | package
+i  | busybox                              | Minimalist variant of U-> | package
+i  | busybox-less                         | Busybox applets replaci-> | package
+i+ | ca-certificates                      | Utilities for system wi-> | package
+i+ | ca-certificates-mozilla              | CA certificates for Ope-> | package
+i+ | coreutils                            | GNU Core Utilities        | package
+i+ | curl                                 | A Tool for Transferring-> | package
+i+ | fd                                   | An alternative to the "-> | package
+i+ | git                                  | Fast, scalable, distrib-> | package
+i+ | htop                                 | An Interactive text-mod-> | package
+i+ | jq                                   | A lightweight and flexi-> | package
+i  | libabsl_throw_delegate2608_0_0       | Abseil library liblibab-> | package
+i  | libcap2                              | Library for Capabilitie-> | package
+i  | libfreebl3                           | Freebl library for the -> | package
+i  | libgtk-3-0                           | The GTK+ toolkit librar-> | package
+i  | libmysofa1                           | Reader for AES SOFA HRT-> | package
+i  | libpulse0                            | Client interface to Pul-> | package
+i  | libstdc++6                           | The standard C++ shared-> | package
+i  | libvorbisenc2                        | The Vorbis General Audi-> | package
+i  | libxkbcommon0                        | Library for handling xk-> | package
+i  | mozilla-nspr                         | Netscape Portable Runtime | package
+i+ | MozillaFirefox                       | Mozilla Firefox Web Bro-> | package
+i+ | neovim                               | Vim-fork focused on ext-> | package
+i  | python313-base                       | Python 3 Interpreter an-> | package
+i+ | ripgrep                              | A search tool that comb-> | package
+i+ | tmux                                 | Terminal multiplexer      | package
+i+ | vim                                  | Vi IMproved               | package
+i+ | zsh                                  | Shell with comprehensiv-> | package

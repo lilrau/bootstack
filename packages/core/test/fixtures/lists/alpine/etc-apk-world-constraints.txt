@@ -1,0 +1,12 @@
+.build-deps=20261230.094456
+alpine-baselayout
+alpine-keys
+alpine-release
+apk-tools
+busybox
+git
+htop~3
+jq>1
+musl-utils
+!nano
+ripgrep@pinned

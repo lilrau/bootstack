@@ -1,0 +1,13 @@
+bsdutils
+cowsay
+curl
+fd-find
+firefox-esr
+git
+htop
+jq
+neovim
+ripgrep
+tmux
+vim
+zsh

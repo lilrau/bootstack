@@ -1,0 +1,1 @@
+Reinstall Linux without starting over. Below, every app of the BootStack catalog as a square in the color of its package source.
