@@ -52,9 +52,10 @@ describe("static validation", () => {
         if (!checked.has(skeleton)) different.push(file);
         checked.add(skeleton);
       }
+      const shellcheck = await findShellcheck();
       const checks = [
         ...files.flatMap((file) => SHELLS_HERE.map((shell) => ({ command: shell.command, args: [...shell.args, "-n", file] }))),
-        ...different.map((file) => ({ command: findShellcheck(), args: ["--severity=style", "--format=gcc", file] })),
+        ...different.map((file) => ({ command: shellcheck, args: ["--severity=style", "--format=gcc", file] })),
       ];
       const results = await Promise.all(checks.map(async (check) => ({ ...check, ...(await execute(check.command, check.args)) })));
       expect(results.filter((result) => result.status !== 0 || result.stdout + result.stderr !== "")).toEqual([]);
