@@ -76,6 +76,9 @@ const en = {
       text: "Read every line before you run it. It asks before it starts and skips what you already have.",
       note: "Shortened here. The builder shows every command in full.",
     },
+    ready: { title: "Your Linux, back again", text: "Run it on the fresh install, and keep it for the next one.", label: (count: number) => `A keyboard with ${count === 1 ? "this app" : `these ${count} apps`}` },
+    /** The note is for languages the builder does not speak. */
+    enter: { title: "Press Enter", text: (count: number) => `The builder has all ${count} apps, ready-made stacks and your script.`, note: "" },
   },
   distro: "Your distro",
   sources: {
@@ -145,6 +148,8 @@ const pt: Copy = {
       text: "Leia cada linha antes de rodar. Ele pergunta antes de começar e pula o que você já tem.",
       note: "Versão resumida. O builder mostra cada comando completo.",
     },
+    ready: { title: "Seu Linux de volta", text: "Rode na instalação nova e guarde para a próxima.", label: (count) => `Um teclado com ${count === 1 ? "este app" : `estes ${count} apps`}` },
+    enter: { title: "Aperte Enter", text: (count) => `No builder estão os ${count} apps, conjuntos prontos e o seu script.`, note: "O builder está em inglês." },
   },
   distro: "Sua distro",
   sources: {

@@ -43,7 +43,7 @@ test("the title names the distro that was chosen, and nothing moves for it", asy
     await page.evaluate(() => sessionStorage.clear());
     await page.reload();
     const title = page.getByRole("heading", { level: 1 });
-    const button = page.getByRole("main").getByRole("link", { name: TO_BUILDER });
+    const button = page.locator(".hero").getByRole("link", { name: TO_BUILDER });
     for (const width of [390, 700, 1024, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.evaluate(() => document.fonts.ready);
@@ -70,7 +70,7 @@ plain("the title and the way to the builder need no JavaScript", async ({ browse
   const page = await context.newPage();
   await page.goto("/pt");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await expect(page.getByRole("main").getByRole("link", { name: "Abrir o builder" })).toHaveAttribute("href", "/dashboard");
+  await expect(page.locator(".hero").getByRole("link", { name: "Abrir o builder" })).toHaveAttribute("href", "/dashboard");
   await context.close();
 });
 
@@ -97,7 +97,7 @@ test("the keyboard shows where a distro gets each app, and starts a setup", asyn
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Space");
-  await page.getByRole("main").getByRole("link", { name: "Continue with 2 apps" }).click();
+  await page.locator(".hero").getByRole("link", { name: "Continue with 2 apps" }).click();
   await expect(distro(page)).toHaveAccessibleName(/Arch/);
   await expect(app(page, "firefox")).toBeChecked();
   await expect(app(page, "chromium")).toBeChecked();
@@ -124,7 +124,7 @@ test("the key of a category picks all of its apps, and takes them out again", as
   await expect(all).toHaveAttribute("aria-selected", "true");
   await expect(picked).toHaveCount(count + 1);
   await expect(page.getByTestId("key-label")).toHaveText(`ShellUnpick all ${count}`);
-  await expect(page.getByRole("main").getByRole("link", { name: `Continue with ${count + 1} apps` })).toBeVisible();
+  await expect(page.locator(".hero").getByRole("link", { name: `Continue with ${count + 1} apps` })).toBeVisible();
   // Without one of them there is something left to pick.
   await here.first().click();
   await expect(all).toHaveAttribute("aria-selected", "false");
@@ -276,6 +276,19 @@ test("the story shows the apps by source, behind the commands of the distro", as
   await expect(script.getByText("GIMP")).toHaveCount(1);
 });
 
+test("the last key is the way to the builder, with the choice", async ({ page }) => {
+  await page.goto("/pt");
+  const enter = page.locator("#enter").getByRole("link");
+  await expect(enter).toHaveText("Abrir o builder");
+  await expect(enter).toHaveAttribute("href", "/dashboard");
+  await expect(page.locator("#enter")).toContainText("O builder está em inglês.");
+  await key(page, "Git").click();
+  await key(page, "VLC").click();
+  await expect(page.getByRole("group", { name: "Um teclado com estes 2 apps" }).locator("[data-key]")).toHaveText(["Git", "VLC"]);
+  await enter.click();
+  await expect(summary(page)).toHaveText("2 apps for Ubuntu");
+});
+
 test("the other buttons of the landing page do something", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
@@ -302,7 +315,7 @@ test("the first Tab offers to skip the header", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("main").getByRole("link", { name: "Open the builder" })).toBeFocused();
+  await expect(page.locator(".hero").getByRole("link", { name: "Open the builder" })).toBeFocused();
 });
 
 for (const path of ["/", "/pt"]) {

@@ -4,7 +4,7 @@ test("the whole journey works on a phone", async ({ page }) => {
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   await page.goto("/");
   expect(await overflow(), "sideways scroll").toBe(0);
-  await expect(page.getByRole("main").getByRole("link", { name: "Open the builder" })).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".hero").getByRole("link", { name: "Open the builder" })).toBeInViewport({ ratio: 1 });
 
   await page.goto("/dashboard");
   await expect(page.getByText("Your setup is empty")).toBeVisible();

@@ -72,7 +72,7 @@ test("the 3D keyboard picks apps like the flat one, and draws only when somethin
   await page.mouse.down();
   await page.mouse.up();
   await expect(option(page, name)).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("main").getByRole("link", { name: "Continue with 1 app" })).toBeVisible();
+  await expect(page.locator(".hero").getByRole("link", { name: "Continue with 1 app" })).toBeVisible();
   await settle(page);
   const still = await draws(page);
   await page.waitForTimeout(700);
