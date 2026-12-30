@@ -1,4 +1,4 @@
-import { CATALOG, CATEGORIES, createPlan, createProfile, DISTRO_LIST, packageText, resolveApp, SOURCE_TYPES, sourceName, sourceTag, type DistroId, type Resolution, type SourceType } from "@bootstack/core";
+import { CATALOG, CATEGORIES, createPlan, createProfile, DISTRO_LIST, packageText, resolveApp, type DistroId, type Resolution, type SourceType } from "@bootstack/core";
 
 /*
  * Everything the landing page shows is computed here from the catalog and the
@@ -18,8 +18,6 @@ export interface WallApp {
 export interface WallDistro {
   id: DistroId;
   name: string;
-  /** Sources in use, with how many apps come from each. */
-  counts: { source: SourceType; label: string; tag: string; count: number }[];
   /** How the command that installs an app starts, by the letter of its source. */
   commands: Record<string, string>;
 }
@@ -72,20 +70,7 @@ function resolveAll(distro: DistroId) {
 export function wall(): Wall {
   const resolved = DISTRO_LIST.map((distro) => resolveAll(distro.id));
   return {
-    distros: DISTRO_LIST.map((distro, index) => {
-      const used = [...(resolved[index]?.values() ?? [])];
-      return {
-        id: distro.id,
-        name: distro.shortName,
-        counts: SOURCE_TYPES.map((source) => ({
-          source,
-          label: sourceName(source, distro.id),
-          tag: sourceTag(source, distro.id),
-          count: used.filter((resolution) => resolution?.source === source).length,
-        })).filter(({ count }) => count > 0),
-        commands: commandsOf(distro.id),
-      };
-    }),
+    distros: DISTRO_LIST.map((distro) => ({ id: distro.id, name: distro.shortName, commands: commandsOf(distro.id) })),
     categories: CATEGORIES.map((category) => ({
       id: category.id,
       name: category.name,

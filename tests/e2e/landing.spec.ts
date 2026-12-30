@@ -1,4 +1,4 @@
-import { CATALOG } from "@bootstack/core";
+import { CATALOG, DISTRO_LIST } from "@bootstack/core";
 import { test as plain, type Page } from "@playwright/test";
 import { app, distro, expect, expectAccessible, summary, test } from "./fixtures";
 
@@ -232,18 +232,6 @@ test("the label of every key stays on the screen", async ({ page }) => {
   }
 });
 
-test("the picture of the terminal app fills its row on a tablet", async ({ page }) => {
-  await page.goto("/");
-  const view = page.getByRole("tabpanel");
-  for (const width of [640, 768, 1023, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    const [row, frame] = [await view.boundingBox(), await view.getByRole("img").boundingBox()];
-    const used = (frame?.width ?? 0) / (row?.width ?? 1);
-    expect(used, `at ${width}px`).toBeGreaterThan(0.85);
-    expect(used, `at ${width}px`).toBeLessThanOrEqual(1);
-  }
-});
-
 test("a link preview describes the page it leads to", async ({ page }) => {
   for (const path of ["/", "/pt", "/dashboard"]) {
     await page.goto(path);
@@ -289,12 +277,44 @@ test("the last key is the way to the builder, with the choice", async ({ page })
   await expect(summary(page)).toHaveText("2 apps for Ubuntu");
 });
 
-test("the other buttons of the landing page do something", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Copy repository link" }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("https://github.com/");
+test("the page ends with who made it, and with the facts", async ({ page }) => {
+  for (const [path, by, contacts] of [
+    ["/", "Designed and built by Raul Souza", ["Portfolio", "LinkedIn", "GitHub", "Email"]],
+    ["/pt", "Criado por Raul Souza", ["Portfólio", "LinkedIn", "GitHub", "E-mail"]],
+  ] as const) {
+    await page.goto(path);
+    const author = page.getByRole("region", { name: by });
+    await expect(author.getByRole("heading", { level: 2, name: by })).toBeVisible();
+    await expect(author.getByRole("link")).toHaveText([...contacts]);
+    // The builder shares links to one of these, and others may too.
+    for (const id of ["plan", "import", "catalog", "terminal", "contribute"]) await expect(page.locator(`#${id}`), id).toHaveCount(1);
+    await expect(page.locator("#catalog").getByRole("heading")).toContainText(`${CATALOG.length} apps`);
+    await expect(page.locator("#catalog").getByRole("listitem")).toHaveCount(DISTRO_LIST.length);
+  }
+});
 
+test("the name fits its line on every screen", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [320, 390, 639, 640, 1024, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 900 });
+    const words = await page.locator(".typed-word").evaluateAll((found) => found.map((word) => word.getBoundingClientRect().right));
+    expect(Math.max(...words), `at ${width}px`).toBeLessThanOrEqual(width);
+  }
+});
+
+test("the command for the terminal can be copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/pt");
+  await page.getByRole("button", { name: "Copiar o comando" }).click();
+  await expect(page.getByRole("button", { name: "Copiado" })).toBeVisible();
+  const command = await page.evaluate(() => navigator.clipboard.readText());
+  expect(command).toMatch(/^curl .+\/cli\/bootstack\.mjs && node bootstack\.mjs$/);
+  // What is copied is what was read.
+  expect((await page.locator("#terminal code").innerText()).replace(/\s+/g, " ")).toBe(command);
+});
+
+test("whoever has a list goes straight to importing it", async ({ page }) => {
+  await page.goto("/");
   await page.getByRole("link", { name: "I already have a package list" }).click();
   await expect(page.getByRole("dialog", { name: "Import or compare" })).toBeVisible();
 });

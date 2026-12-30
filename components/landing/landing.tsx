@@ -1,20 +1,22 @@
-import type { ReactNode } from "react";
 import type { Locale } from "@/lib/copy";
 import type { Wall } from "@/lib/landing";
 import { cn } from "@/lib/utils";
 import { LandingProvider } from "./context";
 import { DistroDock } from "./distro-dock";
+import { Facts } from "./facts";
 import { Floor } from "./floor";
 import { landingFont } from "./font";
+import { Footer } from "./footer";
 import { Header } from "./header";
 import { Hero } from "./hero";
+import { Signature } from "./signature";
 import { SmoothScroll } from "./smooth-scroll";
 import { STAGE_ID } from "./scene/stage-id";
 import { Steps } from "./story/steps";
 import { Story } from "./story/story";
 
 /** The whole page, in one language. */
-export function Landing({ locale, wall, footer, children }: { locale: Locale; wall: Wall; footer?: ReactNode; children?: ReactNode }) {
+export function Landing({ locale, wall }: { locale: Locale; wall: Wall }) {
   return (
     <LandingProvider locale={locale} wall={wall}>
       <SmoothScroll />
@@ -29,9 +31,10 @@ export function Landing({ locale, wall, footer, children }: { locale: Locale; wa
             <Steps />
             <DistroDock />
           </div>
-          {children ? <div className="bg-page font-sans text-ink">{children}</div> : null}
+          <Signature locale={locale} />
+          <Facts locale={locale} />
         </main>
-        {footer ? <div className="bg-page font-sans text-ink">{footer}</div> : null}
+        <Footer locale={locale} />
       </Floor>
     </LandingProvider>
   );

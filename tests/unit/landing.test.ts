@@ -1,6 +1,6 @@
 import { CATALOG, createPlan, createProfile, DISTRO_LIST } from "@bootstack/core";
 import { describe, expect, it } from "vitest";
-import { NOWHERE, wall } from "../../lib/landing";
+import { wall } from "../../lib/landing";
 
 describe("what the landing page shows", () => {
   const { categories, distros } = wall();
@@ -11,13 +11,6 @@ describe("what the landing page shows", () => {
     for (const app of apps) {
       expect(app.sources).toHaveLength(DISTRO_LIST.length);
       expect([1, DISTRO_LIST.length]).toContain(app.packages.length);
-    }
-  });
-
-  it("counts what the squares show", () => {
-    for (const [index, distro] of distros.entries()) {
-      const shown = apps.filter((app) => app.sources[index] !== NOWHERE).length;
-      expect(distro.counts.reduce((sum, entry) => sum + entry.count, 0)).toBe(shown);
     }
   });
 

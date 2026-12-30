@@ -81,6 +81,21 @@ const en = {
     /** The note is for languages the builder does not speak. */
     enter: { title: "Press Enter", text: (count: number) => `The builder has all ${count} apps, ready-made stacks and your script.`, note: "" },
   },
+  signature: {
+    by: "Designed and built by",
+    text: "Made in Brazil. Open to work and conversation.",
+    contacts: { portfolio: "Portfolio", linkedin: "LinkedIn", github: "GitHub", email: "Email" },
+  },
+  /** For those who want to know more. */
+  facts: {
+    label: "Details",
+    catalog: (apps: number, distros: number) => `${apps} apps checked against the real repositories of ${distros} distro families`,
+    /** Releases without a number. */
+    releases: { rolling: "rolling", current: "current release" },
+    terminal: { title: "It also runs in your terminal", text: "One file and Node.js, with nothing else to install.", copy: "Copy the command", copied: "Copied", failed: "Could not copy" },
+    contribute: { title: "Missing an app? Add it on GitHub", text: "A new app takes about ten lines, and one command checks its names against the real repositories.", add: "How to add an app", report: "Report a problem" },
+  },
+  footer: { label: "Footer", documentation: "Documentation", schema: "Setup format (JSON Schema)" },
   distro: "Your distro",
   sources: {
     native: (distro: string) => `${distro} repositories`,
@@ -153,6 +168,19 @@ const pt: Copy = {
     ready: { title: "Seu Linux de volta", text: "Rode na instalação nova e guarde para a próxima.", label: (count) => `Um teclado com ${count === 1 ? "este app" : `estes ${count} apps`}` },
     enter: { title: "Aperte Enter", text: (count) => `No builder estão os ${count} apps, conjuntos prontos e o seu script.`, note: "O builder está em inglês." },
   },
+  signature: {
+    by: "Criado por",
+    text: "Feito no Brasil. Aberto a trabalho e a uma boa conversa.",
+    contacts: { portfolio: "Portfólio", linkedin: "LinkedIn", github: "GitHub", email: "E-mail" },
+  },
+  facts: {
+    label: "Detalhes",
+    catalog: (apps, distros) => `${apps} apps conferidos nos repositórios reais de ${distros} famílias de distros`,
+    releases: { rolling: "rolling", current: "versão atual" },
+    terminal: { title: "Também roda no seu terminal", text: "Um arquivo e o Node.js, sem instalar mais nada.", copy: "Copiar o comando", copied: "Copiado", failed: "Não foi possível copiar" },
+    contribute: { title: "Falta um app? Adicione no GitHub", text: "Um app novo leva umas dez linhas, e um comando confere os nomes nos repositórios reais.", add: "Como adicionar um app", report: "Relatar um problema" },
+  },
+  footer: { label: "Rodapé", documentation: "Documentação", schema: "Formato do setup (JSON Schema)" },
   distro: "Sua distro",
   sources: {
     native: (distro) => `Repositórios do ${distro}`,

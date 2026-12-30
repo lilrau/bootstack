@@ -1,48 +1,48 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { COPY, LOCALES, type Locale } from "@/lib/copy";
 import { SITE } from "@/lib/site";
-import { SectionLink } from "./section-link";
 import { BuilderLink } from "./builder-link";
 
-const SECTIONS = [
-  { name: "The plan", href: "/#plan" },
-  { name: "Import", href: "/#import" },
-  { name: "Catalog", href: "/#catalog" },
-  { name: "Terminal", href: "/#terminal" },
-  { name: "Contribute", href: "/#contribute" },
-] as const;
+const LINK = "floor-link inline-flex min-h-11 items-center rounded-sm underline-offset-4 hover:underline";
 
-const LINK = "transition-colors hover:text-ink";
-
-export function Footer() {
+export function Footer({ locale }: { locale: Locale }) {
+  const copy = COPY[locale];
   return (
-    <footer className="border-t">
-      <div className="mx-auto flex max-w-[1240px] flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-        <Link href="/" aria-label="BootStack home" className="flex self-start rounded-sm">
-          <Logo />
+    <footer className="bg-rail text-rail-ink">
+      <div className="mx-gutter flex flex-wrap items-center justify-between gap-x-10 gap-y-4 border-t border-white/20 py-6">
+        <Link href={LOCALES[locale].path} aria-label={copy.home} className="flex min-h-11 items-center rounded-sm">
+          <Logo className="text-lg font-bold" />
         </Link>
-        <nav aria-label="Footer">
-          <ul className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-faint">
+        <nav aria-label={copy.footer.label}>
+          <ul className="flex flex-wrap gap-x-7 text-note">
             <li>
               <BuilderLink className={LINK} />
             </li>
-            {SECTIONS.map((link) => (
-              <li key={link.href}>
-                <SectionLink href={link.href} className={LINK}>
-                  {link.name}
-                </SectionLink>
-              </li>
-            ))}
             <li>
               <a href={`${SITE.repo}#readme`} className={LINK}>
-                Documentation
+                {copy.footer.documentation}
               </a>
             </li>
             <li>
               <a href="/schema/profile.v1.json" className={LINK}>
-                Setup format (JSON Schema)
+                {copy.footer.schema}
               </a>
             </li>
+            <li>
+              <a href={SITE.repo} className={LINK}>
+                GitHub
+              </a>
+            </li>
+            {(Object.keys(LOCALES) as Locale[])
+              .filter((id) => id !== locale)
+              .map((id) => (
+                <li key={id}>
+                  <Link href={LOCALES[id].path} hrefLang={LOCALES[id].tag} lang={LOCALES[id].tag} className={LINK}>
+                    {LOCALES[id].name}
+                  </Link>
+                </li>
+              ))}
           </ul>
         </nav>
       </div>
