@@ -54,16 +54,16 @@ test("the 3D keyboard picks apps like the flat one, and draws only when somethin
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
   await settle(page);
 
-  // Focus slides the keyboard until the key is in view, and marks it there.
-  await option(page, "Firefox").focus();
+  // The scene marks the key that has the focus.
+  await option(page, "Git").focus();
   await page.keyboard.press("ArrowRight");
   await expect(page.getByTestId("key-ring")).toBeVisible();
   const focused = await page.evaluate(() => document.activeElement?.getAttribute("aria-label")?.split(",")[0] ?? "");
-  expect(focused).not.toBe("Firefox");
+  expect(focused).not.toBe("Git");
   await expect(page.getByTestId("key-label")).toContainText(focused);
   await settle(page);
 
-  // The same key under the mouse. The page asks the scene which one it is.
+  // The keyboard slides a little for the mouse. Whatever key it names then is the one a click picks.
   const ring = await page.getByTestId("key-ring").boundingBox();
   if (!ring) throw new Error("The key is not on screen");
   await page.mouse.move(ring.x + ring.width / 2, ring.y + ring.height / 2);
@@ -71,13 +71,32 @@ test("the 3D keyboard picks apps like the flat one, and draws only when somethin
   const name = (await page.getByTestId("key-label").locator("span").first().textContent()) ?? "";
   await page.mouse.down();
   await page.mouse.up();
-  expect(name).toBe(focused);
   await expect(option(page, name)).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("main").getByRole("link", { name: "Continue with 1 app" })).toBeVisible();
   await settle(page);
   const still = await draws(page);
   await page.waitForTimeout(700);
   expect(await draws(page)).toBe(still);
+});
+
+test("every key of the 3D keyboard can be reached, also those under the window", async ({ page }) => {
+  await allowSoftware(page);
+  await page.goto("/");
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+  await settle(page);
+  // The last key of the first category is in the near left corner.
+  const corner = page.getByRole("group", { name: "Web" }).getByRole("option").last();
+  await corner.focus();
+  await page.keyboard.press("ArrowUp");
+  await page.keyboard.press("ArrowDown");
+  await expect(corner).toBeFocused();
+  await settle(page);
+  const ring = await page.getByTestId("key-ring").boundingBox();
+  if (!ring) throw new Error("The key is not marked");
+  expect(ring.y).toBeGreaterThan(72);
+  expect(ring.y + ring.height).toBeLessThan(600 - 70);
+  await page.mouse.click(ring.x + ring.width / 2, ring.y + ring.height / 2);
+  await expect(corner).toHaveAttribute("aria-selected", "true");
 });
 
 test("whoever asks for less motion gets the flat keyboard, without the code of the scene", async ({ page }) => {

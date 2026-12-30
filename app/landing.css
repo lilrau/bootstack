@@ -202,10 +202,11 @@
   .hero {
     position: relative;
     display: flex;
-    min-height: calc(100svh - var(--spacing-header));
+    min-height: calc(100svh - var(--spacing-header) + var(--below, 0px));
     flex-direction: column;
     gap: 1.25rem;
-    padding-bottom: 6.25rem;
+    /* `--below` is what the 3D keyboard needs under the window. */
+    padding-bottom: calc(6.25rem + var(--below, 0px));
   }
   .keyboard-area {
     display: flex;

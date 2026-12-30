@@ -12,6 +12,7 @@ export interface Pose {
   turn: number;
 }
 
+/** The window. A canvas that goes on below it shows more of the same picture, and does not change the perspective. */
 export interface Size {
   width: number;
   height: number;
@@ -78,4 +79,14 @@ export function slideLimits(pose: Pose, size: Size, keyboard: { columns: number;
     return pan;
   };
   return { most: Math.max(0, panTo(-1, margin)), least: Math.min(0, panTo(1, size.width - margin)) };
+}
+
+/** How far down the keyboard reaches on the canvas, wherever it slides to. */
+export function lowest(pose: Pose, size: Size, keyboard: { columns: number; rows: number }): number {
+  const place = placeOf(pose, size);
+  const [from, to] = [-1, 1].map((side) => projectBy(place, size, new Vector3((side * (keyboard.columns + 0.75)) / 2, -0.95, (keyboard.rows + 0.75) / 2)));
+  if (!from || !to) return 0;
+  // Sliding goes along the near edge, so its line is what counts, from one side of the canvas to the other.
+  const at = (x: number) => from.y + ((to.y - from.y) / (to.x - from.x)) * (x - from.x);
+  return Math.max(at(0), at(size.width));
 }

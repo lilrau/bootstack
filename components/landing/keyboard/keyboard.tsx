@@ -77,10 +77,11 @@ export function Keyboard() {
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.ctrlKey || event.metaKey || event.altKey || indexOf(event.target) === null) return;
+    const from = indexOf(event.target);
+    if (event.ctrlKey || event.metaKey || event.altKey || from === null) return;
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
-      press(apps[active]);
+      press(apps[from]);
       return;
     }
     if (event.key.length === 1) {
@@ -92,7 +93,7 @@ export function Keyboard() {
       return;
     }
     const keys = [...(root.current?.querySelectorAll<HTMLElement>("[data-app]") ?? [])];
-    const next = event.key === "Home" ? 0 : event.key === "End" ? keys.length - 1 : neighbor(keys, active, event.key);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? keys.length - 1 : neighbor(keys, from, event.key);
     if (next === null) return;
     event.preventDefault();
     focusKey(next);

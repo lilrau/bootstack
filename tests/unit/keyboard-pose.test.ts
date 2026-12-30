@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { KEY_HEIGHT } from "../../components/landing/scene/key-shape";
-import { placeOf, projectBy, slideLimits, under } from "../../components/landing/scene/pose";
+import { lowest, placeOf, projectBy, slideLimits, under } from "../../components/landing/scene/pose";
 
 const KEYBOARD = { columns: 32, rows: 9 };
 const FAR = (KEYBOARD.rows + 0.75) / 2;
@@ -57,5 +57,17 @@ describe("where the 3D keyboard stands", () => {
     expect(Math.max(...ends(least, END))).toBeCloseTo(width - margin, 0);
     if (most > 0) expect(Math.min(...ends(most, -END))).toBeCloseTo(margin, 0);
     expect(slideLimits({ ...pose, x: 0, pitch: width / 60 }, size, KEYBOARD)).toEqual({ least: 0, most: 0 });
+  });
+
+  it("knows how far down it reaches, wherever it slides to", () => {
+    const size = { width: 1440, height: 900 };
+    const pose = under({ pitch: 53, tilt: 44, turn: -16 }, size, KEYBOARD, 72, [{ x: 1391, y: 240 }]);
+    const { least, most } = slideLimits(pose, size, KEYBOARD);
+    for (const pan of [least, least / 2, 0, most]) {
+      for (const x of [-END, -END / 2, 0, END / 2, END]) {
+        const seen = projectBy(placeOf(pose, size, pan), size, new Vector3(x, -0.95, FAR));
+        if (seen.x >= 0 && seen.x <= size.width) expect(seen.y).toBeLessThanOrEqual(lowest(pose, size, KEYBOARD) + 0.5);
+      }
+    }
   });
 });

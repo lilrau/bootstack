@@ -138,13 +138,25 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
       const built = made;
       scene.current = built;
       const area = element.parentElement as HTMLElement;
-      const fit = (seconds: number) => {
+      const hero = area.parentElement as HTMLElement;
+      // How much the first screen grows, so that the page can scroll to the end of the keyboard.
+      let below = 0;
+      cleanups.push(() => hero.style.removeProperty("--below"));
+      const measure = () => {
         const { width, height } = element.getBoundingClientRect();
-        built.resize(width, height);
-        built.move(heroPose(built, area, element, large), seconds);
+        return { width, height, own: Math.round(height - below), window: document.documentElement.clientHeight };
       };
-      const box = element.getBoundingClientRect();
-      built.resize(box.width, box.height);
+      const fit = (seconds: number) => {
+        const { width, height, own, window: seen } = measure();
+        built.resize(width, height, seen);
+        const pose = heroPose(built, area, element, large);
+        below = Math.max(0, Math.round(built.lowest(pose) + 96 - own));
+        hero.style.setProperty("--below", `${below}px`);
+        built.resize(width, own + below, seen);
+        built.move(pose, seconds);
+      };
+      let fitted = measure();
+      built.resize(fitted.width, fitted.height, fitted.window);
       built.look(looks(), true);
       built.move(flatPose(area, element));
       built.onFrame(frame);
@@ -157,8 +169,9 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
         setTimeout(() => !over && fit(1.7), 160);
       });
       const resized = new ResizeObserver(() => {
-        const now = element.getBoundingClientRect();
-        if (Math.abs(now.width - box.width) < 1 && Math.abs(now.height - box.height) < 1) return;
+        const now = measure();
+        if (Math.abs(now.width - fitted.width) < 1 && Math.abs(now.own - fitted.own) < 2 && now.window === fitted.window) return;
+        fitted = now;
         fit(0);
       });
       resized.observe(element);
@@ -194,7 +207,7 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
 
   /** Slides a key to the middle, unless it is already further inside than a share of the width. */
   const bringIn = (index: number, inside: number) => {
-    const x = scene.current?.restOf(index);
+    const x = scene.current?.restOf(index)?.x;
     const width = canvas.current?.getBoundingClientRect().width ?? 0;
     if (x === undefined || (x > width * inside && x < width * (1 - inside))) return;
     panTo(pan.current + width / 2 - x);
@@ -209,6 +222,10 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
     reveal(index) {
       mouse.current = null;
       bringIn(index, 0.12);
+      // The browser would scroll to the flat key, which is somewhere else.
+      const y = (scene.current?.restOf(index)?.y ?? 0) + (canvas.current?.getBoundingClientRect().top ?? 0);
+      const [top, bottom] = [150, window.innerHeight - 130];
+      if (y < top || y > bottom) window.scrollBy({ top: y < top ? y - top : y - bottom, behavior: "smooth" });
     },
   }));
 
@@ -287,7 +304,7 @@ function flatPose(area: HTMLElement, canvas: HTMLElement): Pose {
   const body = area.querySelector(".keyboard-case")?.getBoundingClientRect() ?? box;
   // The bottom row of the layout in use is exactly as high as a key.
   const pitch = Math.max(...[...area.querySelectorAll(".keyboard-bottom")].map((row) => row.getBoundingClientRect().height)) || 40;
-  return { x: body.left + body.width / 2 - box.left - box.width / 2, y: body.top + body.height / 2 - box.top - box.height / 2, pitch, tilt: 0, turn: 0 };
+  return { x: body.left + body.width / 2 - box.left - box.width / 2, y: body.top + body.height / 2 - box.top - document.documentElement.clientHeight / 2, pitch, tilt: 0, turn: 0 };
 }
 
 /** Leaning on the desk, larger than the screen, and as high as the text leaves room for. */
@@ -300,8 +317,8 @@ function heroPose(scene: KeyboardScene, area: HTMLElement, canvas: HTMLElement, 
   });
   if (!large) {
     // Keys for a finger, and larger ones where there is room between the text and the distros.
-    const room = window.innerHeight - 90 - (Math.max(...texts.map(({ y }) => y)) + box.top + window.scrollY);
+    const room = document.documentElement.clientHeight - 90 - (Math.max(...texts.map(({ y }) => y)) + box.top + window.scrollY);
     return scene.under({ pitch: Math.min(92, Math.max(54, room / 9.4)), tilt: 26, turn: 0 }, 8, texts);
   }
-  return scene.under({ pitch: Math.max(46, box.width / 25), tilt: 44, turn: -16 }, box.width * 0.05, texts);
+  return scene.under({ pitch: Math.max(44, box.width / 27), tilt: 44, turn: -16 }, box.width * 0.05, texts);
 }

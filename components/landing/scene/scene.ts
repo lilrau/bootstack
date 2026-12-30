@@ -1,4 +1,5 @@
 import {
+  Box3,
   Color,
   DirectionalLight,
   InstancedBufferAttribute,
@@ -11,6 +12,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  Ray,
   Scene,
   ShadowMaterial,
   SRGBColorSpace,
@@ -22,7 +24,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { KeyboardLayout } from "../keyboard/layout";
 import { KEY_HEIGHT, keyGeometry } from "./key-shape";
 import { drawLegends, LOGO, WORD } from "./legends";
-import { FIELD_OF_VIEW, placeOf, projectBy, slideLimits, under, type Pose } from "./pose";
+import { FIELD_OF_VIEW, lowest, placeOf, projectBy, slideLimits, under, type Pose } from "./pose";
 
 /*
  * The keyboard as an object on a floor. One unit is the width of a key, and the
@@ -219,6 +221,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   camera.matrixAutoUpdate = false;
   camera.matrixWorldAutoUpdate = false;
   const size = { width: 1, height: 1 };
+  let canvasHeight = 1;
   let from: Pose = { x: 0, y: 0, pitch: 40, tilt: 0, turn: 0 };
   let to = from;
   let progress = 1;
@@ -329,12 +332,13 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   /** Where a point of the keyboard is on the canvas, in CSS pixels. */
   const project = (x: number, y: number, z: number) => projectBy(camera.matrixWorldInverse, size, new Vector3(x, y, z));
 
-  /** Where the line of sight through a pixel meets a height above the keyboard. */
-  const meet = (x: number, y: number, height: number) => {
-    const eye = new Vector3().setFromMatrixPosition(camera.matrixWorld);
-    const far = new Vector3((x / size.width) * 2 - 1, 1 - (y / size.height) * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld).sub(eye);
-    const t = (height - eye.y) / far.y;
-    return { column: eye.x + far.x * t + layout.columns / 2, row: eye.z + far.z * t + layout.rows / 2 };
+  /** The line of sight through a pixel. */
+  const sight = new Ray();
+  const box = new Box3();
+  const point = new Vector3();
+  const lookThrough = (x: number, y: number) => {
+    sight.origin.setFromMatrixPosition(camera.matrixWorld);
+    sight.direction.set((x / size.width) * 2 - 1, 1 - (y / canvasHeight) * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld).sub(sight.origin).normalize();
   };
 
   let listener: (() => void) | null = null;
@@ -347,18 +351,22 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   renderer.shadowMap.needsUpdate = true;
 
   return {
-    resize(width: number, height: number) {
+    /** The canvas may be higher than the window. */
+    resize(width: number, height: number, windowHeight: number) {
       size.width = width;
-      size.height = height;
+      size.height = windowHeight;
+      canvasHeight = height;
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.setSize(width, height, false);
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
+      camera.aspect = width / windowHeight;
+      camera.setViewOffset(width, windowHeight, 0, 0, width, height);
       aim();
       invalidate();
     },
     /** The highest pose at an angle that leaves the texts above it readable. */
     under: (angle: Pick<Pose, "pitch" | "tilt" | "turn">, left: number, texts: readonly { x: number; y: number }[]) => under(angle, size, layout, left, texts),
+    /** How far down it reaches in a pose, in CSS pixels of the canvas. */
+    lowest: (pose: Pose) => lowest(pose, size, layout),
     /** Goes to a pose in some seconds, or at once. */
     move(pose: Pose, seconds = 0) {
       from = seconds > 0 ? shown() : pose;
@@ -415,15 +423,26 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
         }, along * 45);
       }
     },
-    /** Which key is under a pixel. After the apps come the categories. Those that stand out hide what is behind them, so they come first. */
+    /** Which key is seen at a pixel. After the apps come the categories. */
     keyAt(x: number, y: number): number | null {
-      for (const height of [KEY_HEIGHT + PICKED, KEY_HEIGHT]) {
-        const { column, row } = meet(x, y, height);
-        const index = places.findIndex((key) => column >= key.column && column < key.column + key.width && row >= key.row && row < key.row + 1);
-        const state = states[index];
-        if (state && (height === KEY_HEIGHT || state.y > PICKED / 2)) return index;
+      lookThrough(x, y);
+      let found: number | null = null;
+      let nearest = Infinity;
+      for (const [index, key] of places.entries()) {
+        const [middle, z] = centerOf(key);
+        const bottom = states[index]?.y ?? 0;
+        // Halfway between the foot of a key and its narrower top.
+        box.min.set(middle - key.width / 2 + 0.09, bottom, z - 0.44);
+        box.max.set(middle + key.width / 2 - 0.09, bottom + KEY_HEIGHT, z + 0.4);
+        const distance = sight.intersectBox(box, point)?.distanceTo(sight.origin) ?? Infinity;
+        if (distance < nearest) [found, nearest] = [index, distance];
       }
-      return null;
+      if (found !== null) return found;
+      // The gaps belong to the keys, so that there is nothing to miss between them.
+      sight.at((KEY_HEIGHT - sight.origin.y) / sight.direction.y, point);
+      const [column, row] = [point.x + layout.columns / 2, point.z + layout.rows / 2];
+      const index = places.findIndex((key) => column >= key.column && column < key.column + key.width && row >= key.row && row < key.row + 1);
+      return index < 0 ? null : index;
     },
     /** The middle of the far edge of a key, where its label goes, and how wide the key looks. */
     topOf(index: number) {
@@ -433,12 +452,12 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       const y = KEY_HEIGHT + Math.max(0, states[index]?.y ?? 0);
       return { ...project(x, y, z - 0.4), width: project(x + 0.5, y, z).x - project(x - 0.5, y, z).x };
     },
-    /** Where a key is going to be from left to right, once nothing moves anymore. */
+    /** Where the middle of a key is going to be, once nothing moves anymore. */
     restOf(index: number) {
       const key = places[index];
       if (!key) return undefined;
       const [x, z] = centerOf(key);
-      return projectBy(placeOf(to, size, panTarget), size, new Vector3(x, KEY_HEIGHT, z)).x;
+      return projectBy(placeOf(to, size, panTarget), size, new Vector3(x, KEY_HEIGHT, z));
     },
     /** How far it can be panned, where it is going to stand. */
     limits: () => slideLimits(to, size, layout),
