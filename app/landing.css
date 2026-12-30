@@ -178,3 +178,262 @@
   --layer-label: 20;
   --layer-header: 30;
 }
+
+@layer components {
+  .floor {
+    position: relative;
+    min-height: 100dvh;
+    background: var(--scene);
+    color: var(--scene-ink);
+    transition:
+      background-color var(--time-scene) var(--ease-out),
+      color 200ms var(--ease-out);
+  }
+  /* Links that stand on the floor itself. */
+  .floor-link:hover {
+    text-decoration-thickness: 3px;
+  }
+  .floor :focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  /* The one screen the page opens with. The keyboard gets what the text leaves. */
+  .hero {
+    display: flex;
+    min-height: calc(100svh - var(--spacing-header));
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding-bottom: 6.25rem;
+  }
+
+  .key-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 3.5rem;
+    padding-inline: 1.5rem;
+    border-radius: var(--radius-key);
+    background: var(--cta);
+    color: var(--cta-ink);
+    font-size: var(--text-action);
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 var(--key-rise) 0 var(--cta-side);
+    translate: 0 calc(var(--key-rise) * -0.5);
+    transition:
+      translate var(--time-release) var(--ease-release),
+      box-shadow var(--time-release) var(--ease-release);
+  }
+  .key-button-small {
+    --key-rise: 4px;
+    height: 2.75rem;
+    padding-inline: 1rem;
+    font-size: 1rem;
+  }
+  .key-button:hover {
+    translate: 0 calc(var(--key-rise) * -0.8);
+    box-shadow: 0 calc(var(--key-rise) * 1.3) 0 var(--cta-side);
+  }
+  .key-button:active {
+    translate: 0 calc(var(--key-rise) * 0.5);
+    box-shadow: 0 var(--key-pressed) 0 var(--cta-side);
+    transition-duration: var(--time-press);
+    transition-timing-function: var(--ease-press);
+  }
+  .key-button:focus-visible,
+  .key-button:has(:focus-visible) {
+    box-shadow:
+      0 var(--key-rise) 0 var(--cta-side),
+      var(--focus-ring);
+  }
+  .key-button :focus-visible {
+    box-shadow: none;
+  }
+
+  .keyboard-area {
+    position: relative;
+  }
+  .keyboard-note {
+    margin: 0 var(--spacing-gutter) 0.75rem;
+    font-size: var(--text-note);
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out);
+  }
+  .keyboard-note[data-shown] {
+    opacity: 1;
+  }
+  .keyboard-scroll {
+    overflow: auto hidden;
+    scrollbar-width: none;
+    /* Room for the ring of a key in the first or last row. */
+    padding: 0.5rem var(--spacing-gutter) 1rem;
+  }
+  .keyboard-case {
+    --pitch: 48px;
+    --columns: var(--strip);
+    width: calc(var(--columns) * var(--pitch) + 20px);
+    margin-inline: auto;
+    padding: 10px 10px 14px;
+    border-radius: var(--radius-case);
+    background: var(--case);
+    box-shadow: 0 10px 0 var(--scene-shadow);
+    transition: box-shadow var(--time-scene) var(--ease-out);
+  }
+  .keyboard-keys {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, var(--pitch));
+    grid-auto-columns: var(--pitch);
+  }
+  .keyboard-bottom {
+    display: flex;
+    height: var(--pitch);
+  }
+  .keyboard-bottom .keycap {
+    flex: 1 1 0;
+  }
+  .keycap {
+    --cap: var(--key);
+    --cap-side: var(--key-side);
+    --cap-legend: var(--key-legend);
+    --rise: calc(var(--pitch) * 0.1);
+    position: relative;
+    display: grid;
+    margin: 2px 2px calc(2px + var(--pitch) * 0.1);
+    place-items: center;
+    border-radius: calc(var(--pitch) * 0.16);
+    background: var(--cap);
+    color: var(--cap-legend);
+    font-size: calc(var(--pitch) * 0.38);
+    font-weight: 700;
+    line-height: 1;
+    box-shadow: 0 var(--rise) 0 var(--cap-side);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 260ms var(--ease-out) calc(var(--i, 0) * 2ms),
+      color 260ms var(--ease-out) calc(var(--i, 0) * 2ms),
+      translate var(--time-release) var(--ease-release),
+      box-shadow var(--time-release) var(--ease-release);
+  }
+  .keycap[data-key] {
+    --rise: calc(var(--pitch) * 0.16);
+    translate: 0 calc(var(--pitch) * -0.06);
+  }
+  .keycap[aria-disabled] {
+    --cap: var(--key-off);
+    --cap-side: #aeada8;
+    --cap-legend: var(--key-off-legend);
+    cursor: not-allowed;
+  }
+  /* The gaps belong to the keys, so that there is nothing to miss between them. */
+  .keycap::after {
+    content: "";
+    position: absolute;
+    inset: -2px -2px calc(-2px - var(--pitch) * 0.1);
+  }
+  .keycap-plain {
+    --cap: var(--key-mod);
+    --cap-side: var(--key-mod-side);
+    --cap-legend: var(--key-mod-legend);
+    font-size: calc(var(--pitch) * 0.24);
+    cursor: default;
+  }
+  .keycap > svg {
+    width: 58%;
+    height: 58%;
+    fill: currentColor;
+  }
+  .keycap-plain > svg {
+    width: calc(var(--pitch) * 0.4);
+    height: calc(var(--pitch) * 0.4);
+  }
+  .keycap:not(.keycap-plain, [aria-disabled]):hover {
+    translate: 0 calc(var(--pitch) * -0.05);
+    --rise: calc(var(--pitch) * 0.15);
+  }
+  .keycap:not(.keycap-plain, [aria-disabled]):active {
+    translate: 0 calc(var(--pitch) * 0.09);
+    --rise: 1px;
+    transition-duration: 0ms, 0ms, var(--time-press), var(--time-press);
+  }
+  .keycap:focus-visible {
+    z-index: 1;
+    box-shadow:
+      0 var(--rise) 0 var(--cap-side),
+      var(--focus-ring);
+  }
+
+  .dock {
+    position: sticky;
+    bottom: 0;
+    z-index: var(--layer-label);
+    display: flex;
+    justify-content: center;
+    height: 0;
+    pointer-events: none;
+  }
+  .dock-case {
+    display: flex;
+    gap: 4px;
+    height: max-content;
+    margin-inline: 0.5rem;
+    padding: 6px 6px 10px;
+    border-radius: var(--radius-rail);
+    background: var(--case);
+    translate: 0 calc(-100% - 1rem);
+    pointer-events: auto;
+  }
+  .dock-key {
+    display: flex;
+    min-width: 2.5rem;
+    height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding-inline: 0.625rem;
+    border-radius: var(--radius-key);
+    background: var(--key-mod);
+    color: var(--key-mod-legend);
+    font-size: var(--text-note);
+    font-weight: 600;
+    box-shadow: 0 4px 0 var(--key-mod-side);
+    transition:
+      translate var(--time-release) var(--ease-release),
+      box-shadow var(--time-release) var(--ease-release),
+      background-color 200ms var(--ease-out);
+  }
+  .dock-key[aria-pressed="true"] {
+    background: var(--key);
+    color: var(--key-legend);
+    box-shadow: 0 1px 0 var(--key-side);
+    translate: 0 3px;
+  }
+  .dock-key:active {
+    box-shadow: 0 1px 0 var(--key-mod-side);
+    translate: 0 3px;
+    transition-duration: var(--time-press);
+  }
+
+  @media (width >= 1024px) {
+    /* The biggest keys that fit both the width and what the text leaves of the height. */
+    .keyboard-case {
+      --columns: var(--wide);
+      --pitch: max(28px, min(calc((100vw - 2 * var(--spacing-gutter) - 20px) / var(--wide)), calc((100svh - 500px) / 9)));
+    }
+    .keyboard-keys {
+      grid-auto-flow: row;
+      grid-template-rows: none;
+      grid-template-columns: repeat(var(--wide), var(--pitch));
+      grid-auto-rows: var(--pitch);
+    }
+    .dock-key {
+      padding-inline: 0.875rem;
+    }
+  }
+}

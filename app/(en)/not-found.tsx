@@ -14,7 +14,7 @@ export default function NotFound() {
         <h1 className="font-display mt-4 text-[clamp(2rem,4.4vw,3.5rem)] leading-none">Nothing at this address</h1>
         <div className="mt-8 flex flex-wrap gap-3">
           <Button asChild>
-            <Link href="/dashboard">Build your setup</Link>
+            <Link href="/dashboard">Open the builder</Link>
           </Button>
           <Button asChild variant="outline">
             <Link href="/">Go to the start page</Link>

@@ -1,9 +1,16 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { SITE } from "@/lib/site";
-import { SECTIONS } from "./navigation";
 import { SectionLink } from "./section-link";
-import { SetupLink } from "./setup-link";
+import { BuilderLink } from "./builder-link";
+
+const SECTIONS = [
+  { name: "The plan", href: "/#plan" },
+  { name: "Import", href: "/#import" },
+  { name: "Catalog", href: "/#catalog" },
+  { name: "Terminal", href: "/#terminal" },
+  { name: "Contribute", href: "/#contribute" },
+] as const;
 
 const LINK = "transition-colors hover:text-ink";
 
@@ -17,7 +24,7 @@ export function Footer() {
         <nav aria-label="Footer">
           <ul className="flex flex-wrap gap-x-6 gap-y-3 text-sm text-faint">
             <li>
-              <SetupLink className={LINK} />
+              <BuilderLink className={LINK} />
             </li>
             {SECTIONS.map((link) => (
               <li key={link.href}>

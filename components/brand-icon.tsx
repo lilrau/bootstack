@@ -59,6 +59,15 @@ export function DistroIcon({ id, className }: { id: DistroId; className?: string
   return <Sprite entry={DISTRO_ICONS[id]} className={cn("size-4", className)} />;
 }
 
+/** In the color of the text around it. */
+export function DistroGlyph({ id, className }: { id: DistroId; className?: string }) {
+  return (
+    <svg aria-hidden className={cn("size-5 shrink-0 fill-current", className)}>
+      <use href={`/brand-icons.svg#${DISTRO_ICONS[id].symbol}`} />
+    </svg>
+  );
+}
+
 export function GitHubIcon({ className }: { className?: string }) {
   return (
     <svg aria-hidden className={cn("size-4 shrink-0 fill-current", className)}>

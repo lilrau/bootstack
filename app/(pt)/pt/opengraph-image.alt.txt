@@ -1,0 +1,1 @@
+(Re)construa o Linux sem começar do zero. Abaixo, cada app do catálogo do BootStack como um quadrado na cor de onde ele vem.

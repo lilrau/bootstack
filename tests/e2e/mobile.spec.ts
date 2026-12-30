@@ -4,9 +4,7 @@ test("the whole journey works on a phone", async ({ page }) => {
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   await page.goto("/");
   expect(await overflow(), "sideways scroll").toBe(0);
-  await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("menuitem", { name: "Catalog" }).click();
-  await expect(page.locator("#catalog")).toBeInViewport();
+  await expect(page.getByRole("main").getByRole("link", { name: "Open the builder" })).toBeInViewport({ ratio: 1 });
 
   await page.goto("/dashboard");
   await expect(page.getByText("Your setup is empty")).toBeVisible();
@@ -35,9 +33,9 @@ test("the whole journey works on a phone", async ({ page }) => {
 });
 
 test("the header fits phones and tablets, also with a longer button", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/pt");
   const header = page.getByRole("banner");
-  const button = header.getByRole("link", { name: /^(Build your setup|Continue with)/ });
+  const button = header.getByRole("link", { name: /^(Open the builder|Continue with|Abrir o builder|Continuar com)/ });
   const fits = async () => {
     for (const width of [320, 360, 375, 390, 768, 800, 1024]) {
       await page.setViewportSize({ width, height: 800 });
@@ -50,14 +48,14 @@ test("the header fits phones and tablets, also with a longer button", async ({ p
   };
   await fits();
   // A dozen, for the widest text that is likely.
-  for (const square of (await page.getByRole("option").all()).slice(0, 12)) await square.tap();
-  await expect(button).toHaveText("Continue with 12 apps");
+  for (const key of (await page.getByRole("option").all()).slice(0, 12)) await key.tap();
+  await expect(button).toHaveText("Continuar com 12 apps");
   await fits();
 });
 
-test("a tap on the wall names the source for as long as it takes to read it", async ({ page }) => {
+test("a tap on a key names the source for as long as it takes to read it", async ({ page }) => {
   await page.goto("/");
-  const label = page.getByTestId("wall-label");
+  const label = page.getByTestId("key-label");
   const firefox = page.getByRole("option", { name: /^Firefox,/ });
   await firefox.tap();
   await expect(firefox).toHaveAttribute("aria-selected", "true");
@@ -70,14 +68,13 @@ test("a tap on the wall names the source for as long as it takes to read it", as
   await expect(label).toBeHidden();
 });
 
-test("a section chosen in the menu gets the focus", async ({ page }) => {
+test("the keys are big enough for a finger", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Menu" }).press("Enter");
-  await page.getByRole("menuitem", { name: "Terminal" }).press("Enter");
-  await expect(page.getByRole("menu")).toBeHidden();
-  await expect(page.locator("#terminal")).toBeInViewport();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Copy the command" })).toBeFocused();
+  // The gaps belong to the keys, so what counts is how far apart they are.
+  const [first, below] = [await page.getByRole("option").nth(0).boundingBox(), await page.getByRole("option").nth(1).boundingBox()];
+  const right = await page.getByRole("option").nth(7).boundingBox();
+  expect((below?.y ?? 0) - (first?.y ?? 0)).toBeGreaterThanOrEqual(44);
+  expect((right?.x ?? 0) - (first?.x ?? 0)).toBeGreaterThanOrEqual(44);
 });
 
 test("importing a list fits a phone", async ({ page }) => {

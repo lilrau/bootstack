@@ -4,30 +4,50 @@ import type { DistroId } from "@bootstack/core";
 import { useSyncExternalStore } from "react";
 
 /*
- * What was picked on the wall of the landing page. It is kept outside of the
- * wall because every button that leads to the builder takes it along.
+ * What was picked on the keyboard of the landing page. The tab remembers it,
+ * because another language is another document and would start from nothing.
  */
-interface WallChoice {
+export interface WallChoice {
   apps: readonly string[];
   /** Null until somebody chooses one. */
   distro: DistroId | null;
 }
 
-/** The distro of the wall until then. */
+/** The distro of the page until then. */
 export const FIRST_DISTRO: DistroId = "ubuntu";
+export const CHOICE_KEY = "bootstack:landing";
 
 const NOTHING: WallChoice = { apps: [], distro: null };
-let choice = NOTHING;
+let choice: WallChoice | null = null;
 const listeners = new Set<() => void>();
 
+function read(): WallChoice {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(CHOICE_KEY) ?? "null") as Partial<WallChoice> | null;
+    // Names that no longer exist are harmless: the keyboard and the link only take apps they know.
+    const apps = Array.isArray(saved?.apps) ? saved.apps.filter((id) => typeof id === "string") : [];
+    return { apps, distro: typeof saved?.distro === "string" ? saved.distro : null };
+  } catch {
+    return NOTHING;
+  }
+}
+
+const current = (): WallChoice => (choice ??= read());
+
 function set(next: Partial<WallChoice>): void {
-  choice = { ...choice, ...next };
+  choice = { ...current(), ...next };
+  try {
+    sessionStorage.setItem(CHOICE_KEY, JSON.stringify(choice));
+  } catch {
+    // Without storage it lasts as long as the page.
+  }
   for (const listener of listeners) listener();
 }
 
 export const wallChoice = {
   toggle(id: string) {
-    set({ apps: choice.apps.includes(id) ? choice.apps.filter((entry) => entry !== id) : [...choice.apps, id] });
+    const { apps } = current();
+    set({ apps: apps.includes(id) ? apps.filter((entry) => entry !== id) : [...apps, id] });
   },
   clear() {
     set({ apps: [] });
@@ -42,13 +62,7 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-export function useWallChoice(): WallChoice {
-  return useSyncExternalStore(
-    subscribe,
-    () => choice,
-    () => NOTHING,
-  );
-}
+export const useWallChoice = (): WallChoice => useSyncExternalStore(subscribe, current, () => NOTHING);
 
 /** Written by hand instead of with the core's `buildQuickLink`, which would pull the whole catalog into the landing page. */
 export function builderLink({ apps, distro }: WallChoice): string {

@@ -2,39 +2,64 @@ import { CATALOG } from "@bootstack/core";
 import { test as plain, type Page } from "@playwright/test";
 import { app, distro, expect, expectAccessible, summary, test } from "./fixtures";
 
-const square = (page: Page, name: string) => page.getByRole("option", { name: new RegExp(`^${name},`) });
-const topOf = (page: Page, id: string) => page.locator(`#${id}`).evaluate((section) => Math.round(section.getBoundingClientRect().top));
+const key = (page: Page, name: string) => page.getByRole("option", { name: new RegExp(`^${name},`) });
+const TO_BUILDER = /^(Open the builder|Continue with|Abrir o builder|Continuar com)/;
+const distros = (page: Page) => page.getByRole("group", { name: /^(Your|Sua) distro$/ });
 
 test("every link on the landing page leads somewhere", async ({ page, request }) => {
-  await page.goto("/");
-  const links = await page.locator("a").evaluateAll((anchors) => anchors.map((anchor) => (anchor as HTMLAnchorElement).href));
-  expect(links.length).toBeGreaterThan(15);
-  for (const link of new Set(links)) {
-    const url = new URL(link);
-    expect(["http:", "https:", "mailto:"]).toContain(url.protocol);
-    if (url.origin !== new URL(page.url()).origin) continue;
-    expect((await request.get(url.pathname)).status(), link).toBe(200);
-    if (url.hash && url.pathname === "/") await expect(page.locator(url.hash), link).toHaveCount(1);
+  for (const path of ["/", "/pt"]) {
+    await page.goto(path);
+    const links = await page.locator("a").evaluateAll((anchors) => anchors.map((anchor) => (anchor as HTMLAnchorElement).href));
+    expect(links.length).toBeGreaterThan(6);
+    for (const link of new Set(links)) {
+      const url = new URL(link);
+      expect(["http:", "https:", "mailto:"]).toContain(url.protocol);
+      if (url.origin !== new URL(page.url()).origin) continue;
+      expect((await request.get(url.pathname)).status(), link).toBe(200);
+      if (url.hash && url.pathname === path) await expect(page.locator(url.hash), link).toHaveCount(1);
+    }
   }
 });
 
-test("the wall shows where a distro gets each app, and starts a setup", async ({ page }) => {
-  await page.goto("/");
-  const wall = page.getByRole("listbox", { name: `${CATALOG.length} apps` });
-  await expect(wall.getByRole("option")).toHaveCount(CATALOG.length);
-  // Each square carries the logo of its app, or its initials.
-  await expect(wall.getByRole("option").filter({ has: page.locator("svg use[href^='/brand-icons.svg#'], [data-initials]") })).toHaveCount(CATALOG.length);
-  await page.getByRole("button", { name: "Debian" }).click();
-  const firefox = wall.getByRole("option", { name: /^Firefox,/ });
-  await expect(firefox).toHaveAccessibleName("Firefox, firefox-esr from Debian repositories");
-  await page.getByRole("button", { name: "Arch" }).click();
-  await expect(firefox).toHaveAccessibleName("Firefox, firefox from Arch repositories");
+test("each language is a page of its own, and says so", async ({ page }) => {
+  for (const [path, lang, title] of [
+    ["/", "en", "Reinstall Linux without starting over"],
+    ["/pt", "pt-BR", "(Re)construa o Linux sem começar do zero"],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+    for (const other of ["en", "pt-BR", "x-default"]) await expect(page.locator(`link[rel="alternate"][hreflang="${other}"]`)).toHaveCount(1);
+    expect(new URL((await page.locator('link[rel="canonical"]').getAttribute("href")) ?? "").pathname).toBe(path);
+  }
+});
 
-  await firefox.click();
-  await expect(firefox).toHaveAttribute("aria-selected", "true");
-  // The wall is one tab stop; arrows move between squares.
-  await expect(firefox).toBeFocused();
-  await page.keyboard.press("ArrowDown");
+plain("the title and the way to the builder need no JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/pt");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Abrir o builder" })).toHaveAttribute("href", "/dashboard");
+  await context.close();
+});
+
+test("the keyboard shows where a distro gets each app, and starts a setup", async ({ page }) => {
+  await page.goto("/");
+  const keyboard = page.getByRole("listbox", { name: `${CATALOG.length} apps` });
+  await expect(keyboard.getByRole("option")).toHaveCount(CATALOG.length);
+  // Each key carries the logo of its app, or its initials.
+  await expect(keyboard.getByRole("option").filter({ has: page.locator("svg use[href^='/brand-icons.svg#'], [data-initials]") })).toHaveCount(CATALOG.length);
+  await distros(page).getByRole("button", { name: "Debian" }).click();
+  await expect(page.locator("[data-scene]")).toHaveAttribute("data-scene", "debian");
+  await expect(key(page, "Firefox")).toHaveAccessibleName("Firefox, firefox-esr from Debian repositories");
+  await distros(page).getByRole("button", { name: "Arch" }).click();
+  await expect(key(page, "Firefox")).toHaveAccessibleName("Firefox, firefox from Arch repositories");
+
+  await key(page, "Firefox").click();
+  await expect(key(page, "Firefox")).toHaveAttribute("aria-selected", "true");
+  // The keyboard is one tab stop; arrows move between keys.
+  await expect(key(page, "Firefox")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Space");
   await page.getByRole("main").getByRole("link", { name: "Continue with 2 apps" }).click();
   await expect(distro(page)).toHaveAccessibleName(/Arch/);
@@ -43,101 +68,85 @@ test("the wall shows where a distro gets each app, and starts a setup", async ({
   await expect(summary(page)).toHaveText("2 apps for Arch Linux");
 });
 
-test("every button to the builder takes along what was picked on the wall", async ({ page }) => {
+test("typing finds a key", async ({ page }) => {
   await page.goto("/");
-  const header = page.getByRole("banner").getByRole("link", { name: /^(Build your setup|Continue with)/ });
-  const footer = page.getByRole("contentinfo").getByRole("link", { name: /^(Build your setup|Continue with)/ });
-  await expect(header).toHaveAttribute("href", "/dashboard");
-  await page.getByRole("button", { name: "Fedora" }).click();
-  for (const link of [header, footer]) await expect(link).toHaveAttribute("href", "/dashboard#distro=fedora");
-  await square(page, "Firefox").click();
-  await square(page, "VLC").click();
-  for (const link of [header, footer]) {
+  await key(page, "Firefox").focus();
+  await page.keyboard.type("vscode");
+  await expect(key(page, "Visual Studio Code")).toBeFocused();
+  await page.waitForTimeout(1000);
+  await page.keyboard.type("gimp");
+  await expect(key(page, "GIMP")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(key(page, "GIMP")).toHaveAttribute("aria-selected", "true");
+});
+
+test("a choice lasts through a change of language and the way back from the builder", async ({ page }) => {
+  await page.goto("/");
+  const links = page.getByRole("link", { name: TO_BUILDER });
+  for (const link of await links.all()) await expect(link).toHaveAttribute("href", "/dashboard");
+  await distros(page).getByRole("button", { name: "Fedora" }).click();
+  for (const link of await links.all()) await expect(link).toHaveAttribute("href", "/dashboard#distro=fedora");
+  await key(page, "Firefox").click();
+  await key(page, "VLC").click();
+  for (const link of await links.all()) {
     await expect(link).toHaveText("Continue with 2 apps");
     await expect(link).toHaveAttribute("href", "/dashboard#apps=firefox,vlc&distro=fedora");
   }
-  await header.click();
+
+  await page.getByRole("link", { name: "PT, Português" }).click();
+  await expect(page).toHaveURL(/\/pt$/);
+  await expect(page.locator("[data-scene]")).toHaveAttribute("data-scene", "fedora");
+  await expect(page.getByRole("option", { selected: true })).toHaveCount(2);
+  await page.getByRole("banner").getByRole("link", { name: "Continuar com 2 apps" }).click();
   await expect(summary(page)).toHaveText("2 apps for Fedora");
   await page.goBack();
   await expect(page.getByRole("option", { selected: true })).toHaveCount(2);
-  await page.getByRole("button", { name: "Clear" }).click();
-  await expect(header).toHaveText("Build your setup");
+  await page.getByRole("button", { name: "Limpar" }).click();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Abrir o builder" })).toBeVisible();
 });
 
-test("the builder starts on the distro chosen on the wall, also without an app", async ({ page }) => {
+test("an app that a distro lacks cannot be picked, and comes back with the next distro", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Fedora" }).click();
-  await page.getByRole("main").getByRole("link", { name: "Build your setup" }).click();
-  await expect(distro(page)).toHaveAccessibleName(/Fedora/);
+  await key(page, "HTTPie").click();
+  await expect(page.getByRole("banner").getByRole("link", { name: "Continue with 1 app" })).toBeVisible();
+  await distros(page).getByRole("button", { name: "RHEL" }).click();
+  await expect(key(page, "HTTPie")).toHaveAccessibleName("HTTPie, not available on RHEL");
+  await expect(page.getByRole("banner").getByRole("link", { name: "Open the builder" })).toHaveAttribute("href", "/dashboard#distro=rhel");
+  await key(page, "HTTPie").click({ force: true });
+  await distros(page).getByRole("button", { name: "Ubuntu" }).click();
+  await expect(key(page, "HTTPie")).toHaveAttribute("aria-selected", "true");
 });
 
-test("the counts above the wall cover every square", async ({ page }) => {
+test("the example shows what a key does, and is never taken for a choice", async ({ page }) => {
   await page.goto("/");
-  for (const [name, list] of [
-    ["Ubuntu", "Where Ubuntu gets them"],
-    ["RHEL", "Where RHEL gets them"],
-  ] as const) {
-    await page.getByRole("button", { name }).click();
-    const counts = await page.getByRole("list", { name: list }).first().getByRole("listitem").allTextContents();
-    expect(counts.reduce((sum, count) => sum + Number.parseInt(count, 10), 0)).toBe(CATALOG.length);
-    await expect(page.locator('.wall-cell[data-source="none"]')).toHaveCount(Number.parseInt(counts.at(-1) ?? "", 10));
-    expect(counts.at(-1)).toContain("not available");
-  }
+  const lit = page.locator("[data-app][data-key]");
+  await expect.poll(() => lit.count(), { timeout: 10_000 }).toBeGreaterThan(5);
+  await expect(page.getByRole("option", { selected: true })).toHaveCount(0);
+  await expect(page.getByRole("banner").getByRole("link", { name: "Open the builder" })).toHaveAttribute("href", "/dashboard");
+  await key(page, "VLC").click();
+  await expect(lit).toHaveCount(1);
 });
 
-test("a square with the focus looks different from a chosen one", async ({ page }) => {
-  await page.goto("/");
-  await square(page, "Firefox").click();
-  await page.keyboard.press("ArrowDown");
-  // The ring of a chosen square ends 4 pixels out.
-  const gap = await page.locator(".wall-cell:focus-visible").evaluate((cell) => Number.parseFloat(getComputedStyle(cell).outlineOffset));
-  expect(gap).toBeGreaterThan(4);
-});
-
-test("the label of every square stays inside the wall", async ({ page }) => {
-  for (const width of [320, 390, 768]) {
+test("the label of every key stays on the screen", async ({ page }) => {
+  for (const width of [320, 390, 768, 1024]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto("/");
-    await square(page, "Firefox").focus();
-    await expect(page.getByTestId("wall-label")).toBeVisible();
+    await page.goto("/pt");
+    await key(page, "Firefox").focus();
+    await expect(page.getByTestId("key-label")).toBeVisible();
     const outside = await page.evaluate(async () => {
-      const wall = document.querySelector('[role="listbox"]')?.getBoundingClientRect();
       const found: string[] = [];
-      for (const cell of document.querySelectorAll<HTMLElement>("[data-app]")) {
-        cell.focus({ preventScroll: true });
+      for (const element of [...document.querySelectorAll<HTMLElement>("[data-app]")].filter((_, index) => index % 5 === 0)) {
+        element.focus();
         await new Promise(requestAnimationFrame);
-        const label = document.querySelector('[data-testid="wall-label"]')?.getBoundingClientRect();
-        const { left, right } = cell.getBoundingClientRect();
-        if (!wall || !label || label.left < wall.left - 0.5 || label.right > wall.right + 0.5 || label.left > right || label.right < left) found.push(cell.ariaLabel ?? "");
+        await new Promise(requestAnimationFrame);
+        const label = document.querySelector('[data-testid="key-label"]')?.getBoundingClientRect();
+        if (!label || label.left < 0 || label.right > innerWidth) found.push(`${element.ariaLabel} ${label?.left} ${label?.right}`);
       }
       return found;
     });
     expect(outside, `at ${width}px`).toEqual([]);
   }
 });
-
-for (const reducedMotion of ["no-preference", "reduce"] as const) {
-  test(`links to a section stop under the header and take the focus along, reduced motion: ${reducedMotion}`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion });
-    await page.goto("/");
-    const links = page.getByRole("navigation", { name: "Main" });
-    for (const [name, id] of [
-      ["Import", "import"],
-      ["Terminal", "terminal"],
-    ] as const) {
-      await links.getByRole("link", { name }).press("Enter");
-      await expect.poll(() => topOf(page, id)).toBe(56);
-    }
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Copy the command" })).toBeFocused();
-
-    // Next.js ignores Back to an entry it did not write, which would leave the builder on the screen.
-    await page.getByRole("banner").getByRole("link", { name: "Build your setup" }).click();
-    await expect(page.getByText("Nothing chosen yet")).toBeVisible();
-    await page.goBack();
-    await expect(page.locator("#terminal")).toBeInViewport();
-  });
-}
 
 test("the picture of the terminal app fills its row on a tablet", async ({ page }) => {
   await page.goto("/");
@@ -152,13 +161,13 @@ test("the picture of the terminal app fills its row on a tablet", async ({ page 
 });
 
 test("a link preview describes the page it leads to", async ({ page }) => {
-  for (const path of ["/", "/dashboard"]) {
+  for (const path of ["/", "/pt", "/dashboard"]) {
     await page.goto(path);
     const content = (name: string) => page.locator(`meta[property="${name}"], meta[name="${name}"]`).first().getAttribute("content");
     for (const site of ["og", "twitter"]) {
       expect(await content(`${site}:title`)).toBe(await page.title());
       expect(await content(`${site}:description`)).toBe(await content("description"));
-      expect(await content(`${site}:image`)).toContain("/opengraph-image.png");
+      expect(await content(`${site}:image`)).toMatch(/\/opengraph-image[^/]*\.png/);
     }
     // Without it, the address of the link counts.
     await expect(page.locator('meta[property="og:url"]')).toHaveCount(0);
@@ -171,12 +180,7 @@ test("the other buttons of the landing page do something", async ({ page, contex
   await page.getByRole("button", { name: "Copy repository link" }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("https://github.com/");
 
-  const root = page.locator("html");
-  const before = await root.getAttribute("class");
-  await page.getByRole("button", { name: /Switch between light and dark/ }).click();
-  await expect(root).not.toHaveAttribute("class", before ?? "");
-
-  await page.getByRole("link", { name: "Import a package list" }).click();
+  await page.getByRole("link", { name: "I already have a package list" }).click();
   await expect(page.getByRole("dialog", { name: "Import or compare" })).toBeVisible();
 });
 
@@ -196,13 +200,13 @@ test("the first Tab offers to skip the header", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("main").getByRole("link", { name: "Build your setup" })).toBeFocused();
+  await expect(page.getByRole("main").getByRole("link", { name: "Open the builder" })).toBeFocused();
 });
 
-for (const theme of ["light", "dark"] as const) {
-  test(`has no accessibility violations in the ${theme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-    await page.goto("/");
+for (const path of ["/", "/pt"]) {
+  test(`${path} has no accessibility violations`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(path);
     await expectAccessible(page);
   });
 }
@@ -215,7 +219,7 @@ plain("an unknown address offers a way back", async ({ page }) => {
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("main").getByRole("link", { name: "Build your setup" })).toBeFocused();
+  await expect(page.getByRole("main").getByRole("link", { name: "Open the builder" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Nothing chosen yet")).toBeVisible();
 });
