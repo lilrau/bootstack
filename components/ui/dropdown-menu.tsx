@@ -3,6 +3,7 @@
 import * as Primitive from "@radix-ui/react-dropdown-menu";
 import { Check } from "lucide-react";
 import type { ComponentProps } from "react";
+import { keepNewFocus } from "@/lib/focus";
 import { cn } from "@/lib/utils";
 
 /** Not modal, so the rest of the page stays available to screen readers and can scroll. */
@@ -19,6 +20,7 @@ export function DropdownMenuContent({ className, sideOffset = 6, ...props }: Com
       <Primitive.Content
         sideOffset={sideOffset}
         collisionPadding={12}
+        onCloseAutoFocus={keepNewFocus}
         className={cn(
           "scrollbar-thin z-50 max-h-(--radix-dropdown-menu-content-available-height) min-w-48 origin-(--radix-dropdown-menu-content-transform-origin) overflow-y-auto rounded-lg border border-edge/50 bg-panel p-1 shadow-lg duration-150 ease-out data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-97",
           className,

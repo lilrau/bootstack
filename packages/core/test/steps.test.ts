@@ -477,7 +477,7 @@ describe.each(POSIX_SHELLS)("steps in $name", (shell) => {
   it("runs your commands as they are written, and checks with the same rights", async () => {
     const machine = computer({ distro: "debian" });
     machine.command("sudo", '[ "$1" = -n ] && shift\nnote "sudo $*"\nexec "$@"');
-    const text = `printf '%s\\n' "it's \\"$HOME\\"" \`echo a\\\\\\\\b\` 'two  spaces' >"$HOME/out"`;
+    const text = `printf '%s\\n' "it's \\"$HOME\\"" \`printf %s a\\\\\\\\b\` 'two  spaces' >"$HOME/out"`;
     const result = await run(
       machine,
       [

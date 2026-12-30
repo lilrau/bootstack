@@ -129,6 +129,37 @@ test("a dialog that is still closing does not take the focus from the next one",
   await expect(search).toHaveValue("ripgrep");
 });
 
+test("a menu that has just closed does not take the focus from the dialog that follows", async ({ page }) => {
+  await page.goto("/dashboard");
+  await distro(page).click();
+  // The key arrives as the menu leaves the page, right before the menu gives the focus back.
+  await page.evaluate(() => {
+    const menu = document.querySelector("[role=menu]");
+    const observer = new MutationObserver(() => {
+      if (menu?.isConnected) return;
+      observer.disconnect();
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "i", bubbles: true, cancelable: true }));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole("menuitemradio", { name: /^Fedora/ }).click();
+  const list = page.getByRole("dialog", { name: "Import or compare" }).getByRole("textbox");
+  await expect(list).toBeVisible();
+  // That the focus does not move can only be seen by waiting.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 300)));
+  await expect(list).toBeFocused();
+  await page.keyboard.insertText("ripgrep 15.1-1");
+  await expect(list).toHaveValue("ripgrep 15.1-1");
+});
+
+test("a menu that is closed goes back to its button", async ({ page }) => {
+  await page.goto("/dashboard");
+  await distro(page).click();
+  await expect(page.getByRole("menu")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(distro(page)).toBeFocused();
+});
+
 test("the row in use is never under a bar that stays in place", async ({ page }) => {
   await page.goto("/dashboard");
   const covered = () =>

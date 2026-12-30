@@ -33,10 +33,13 @@ export interface Shell {
   args: readonly string[];
 }
 
+/** The busybox of Debian and Ubuntu runs its own `id` whatever PATH says, so a simulated computer cannot answer for it. */
+const ignoresPath = (busybox: string) => spawnSync(busybox, ["sh", "-c", "PATH=/nonexistent; id"], { stdio: "ignore" }).status === 0;
+
 /** Every shell on this computer that may end up running a script: they disagree on more than POSIX admits. */
 export const SHELLS_HERE: readonly Shell[] = ["sh", "bash", "dash", "busybox"].flatMap((name) => {
   const command = pathOf(name);
-  return command ? [{ name, command, args: name === "busybox" ? ["sh"] : [] }] : [];
+  return command && !(name === "busybox" && ignoresPath(command)) ? [{ name, command, args: name === "busybox" ? ["sh"] : [] }] : [];
 });
 
 /** The same without bash, which behaves as `sh` where it is `sh`. */

@@ -49,13 +49,21 @@ function goTo(place: Place | null): void {
   }
 }
 
+/** Somebody may already have gone elsewhere while an overlay was closing, like to the next dialog. */
+function wentElsewhere({ currentTarget: closing }: Event): boolean {
+  const focused = document.activeElement;
+  return focused !== null && focused !== document.body && !(closing instanceof Node && closing.contains(focused));
+}
+
 /** For `onCloseAutoFocus` of an overlay without a trigger of its own. */
 export function returnFocus(event: Event): void {
   event.preventDefault();
-  const focused = document.activeElement;
-  const closing = event.currentTarget;
-  // Somebody may already have gone elsewhere while it was closing, like to the next dialog.
-  if (focused === null || focused === document.body || (closing instanceof Node && closing.contains(focused))) goTo(outside);
+  if (!wentElsewhere(event)) goTo(outside);
+}
+
+/** For `onCloseAutoFocus` of a menu. It goes back to its button, but not away from what opened in the meantime. */
+export function keepNewFocus(event: Event): void {
+  if (wentElsewhere(event)) event.preventDefault();
 }
 
 /** After an edit: focus moves on when the control that had it went away. */

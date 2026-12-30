@@ -36,6 +36,10 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The kind of busybox that Alpine has. The one in Ubuntu ignores PATH, and with it the tools the tests simulate.
+      - run: |
+          docker create --name busybox busybox:musl
+          sudo docker cp busybox:/bin/busybox /usr/local/bin/busybox
       - run: pnpm test
 
   # The oldest Node.js the CLI promises to run on, which is the one of Ubuntu 24.04.
