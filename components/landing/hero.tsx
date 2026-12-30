@@ -19,7 +19,7 @@ export function Hero() {
       {/* Links to the old section about lists still find something: the way to it is here. */}
       <span id="import" className="absolute top-0" />
       {/* What has `data-clear` is never covered by the 3D keyboard. */}
-      <div className="hero-copy grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 px-gutter pt-2 sm:pt-5 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-y-7">
+      <div className="hero-copy grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 px-gutter pt-2 max-sm:gap-y-4 sm:pt-5 short:sm:grid-cols-[auto_minmax(0,1fr)] short:gap-y-3 short:pt-0 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-y-7">
         <h1 className="hero-title" style={{ "--title-width": titleWidth } as CSSProperties}>
           <span data-clear className="sm:block sm:w-max">
             {title[0]}{" "}
@@ -32,7 +32,7 @@ export function Hero() {
             {title[1]}
           </span>
         </h1>
-        <p data-clear className="max-w-[40ch] text-pretty text-lead lg:max-w-[32ch] lg:self-start lg:justify-self-end lg:pt-2">
+        <p data-clear className="max-w-[40ch] text-pretty text-lead short:max-w-[30ch] short:sm:justify-self-end lg:max-w-[32ch] lg:self-start lg:justify-self-end lg:pt-2">
           {copy.hero.lead}
         </p>
         <div data-clear className="flex w-fit flex-wrap items-center gap-x-7 gap-y-3">

@@ -21,7 +21,7 @@ export function Story() {
   // The more keys, the smaller they are.
   const style = { "--pitch": apps.length > 40 ? "2.75rem" : "3.5rem" } as CSSProperties;
   return (
-    <div className="story-steps" style={style}>
+    <div className="story-steps" data-many={apps.length > 12 || undefined} style={style}>
       <Moment
         id="plan"
         title={story.plan.title}
@@ -81,7 +81,7 @@ function PlanRails({ rails }: { rails: Rails }) {
                 <li key={app.id} className="flex min-w-0 items-center gap-2">
                   <Keycap app={app} />
                   {/* A script has an address, which says less than the name on the key. */}
-                  <span className="min-w-0 truncate font-mono text-[15px] text-rail-soft">{source === "script" ? app.name : app.packages}</span>
+                  <span className="rail-package min-w-0 truncate font-mono text-[15px] text-rail-soft">{source === "script" ? app.name : app.packages}</span>
                 </li>
               )),
             )}

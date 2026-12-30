@@ -84,7 +84,7 @@ test("the keyboard shows where a distro gets each app, and starts a setup", asyn
   await expect(keyboard.getByRole("option").filter({ has: page.locator(".key-logo, [data-initials]") })).toHaveCount(CATALOG.length);
   await distros(page).getByRole("button", { name: "Debian" }).click();
   await expect(page.locator("[data-scene]")).toHaveAttribute("data-scene", "debian");
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", "#b8095e");
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute("content", /^(#b8095e|rgb\(184, 9, 94\))$/);
   await expect(key(page, "Firefox")).toHaveAccessibleName("Firefox, firefox-esr from Debian repositories");
   await distros(page).getByRole("button", { name: "Arch" }).click();
   await expect(key(page, "Firefox")).toHaveAccessibleName("Firefox, firefox from Arch repositories");

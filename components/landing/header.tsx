@@ -15,7 +15,7 @@ export function Header() {
     <header className="sticky top-0 z-(--layer-header) h-(--spacing-header) bg-scene transition-[background-color] duration-(--time-scene)">
       <div className="flex h-full items-center gap-2 px-gutter sm:gap-5">
         <Link href={LOCALES[locale].path} aria-label={copy.home} className="floor-link mr-auto flex rounded-sm">
-          <Logo className="text-lg font-bold max-sm:[&>span]:hidden" />
+          <Logo className="text-lg font-bold max-sm:[&>span]:hidden short:[&>span]:hidden" />
         </Link>
         <nav aria-label={copy.language} className="flex text-note">
           {(Object.keys(LOCALES) as Locale[]).map((id) => (
@@ -32,7 +32,7 @@ export function Header() {
             </Link>
           ))}
         </nav>
-        <a href={SITE.repo} aria-label={copy.github} className="floor-link flex size-11 items-center justify-center rounded-sm max-sm:hidden">
+        <a href={SITE.repo} aria-label={copy.github} className="floor-link flex size-11 items-center justify-center rounded-sm max-sm:hidden short:hidden">
           <GitHubIcon className="size-5" />
         </a>
         <BuilderLink compact className="key-button key-button-small" />

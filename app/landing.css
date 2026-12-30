@@ -556,6 +556,31 @@
     cursor: default;
   }
 
+  @media (width < 640px) {
+    /* Every command starts a line, and its keys the next one. */
+    .rail-commands {
+      padding-top: 1rem;
+    }
+    .rail-command {
+      flex-basis: 100%;
+      margin: 0 0 0.375rem 0.25rem;
+    }
+    .contents + .contents > .rail-command {
+      margin: 0.75rem 0 0.375rem 0.25rem;
+    }
+    /* A long list of names would keep a phone from ever getting to the script. */
+    [data-many] .rail-package {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    [data-many] .rail > ul {
+      column-gap: 0.125rem;
+    }
+  }
+
   .deck {
     --columns: var(--narrow);
     --pitch: min(3.5rem, calc((100vw - 2 * var(--spacing-gutter) - 20px) / var(--columns)));
@@ -583,9 +608,62 @@
     padding: 1.5rem clamp(1.25rem, 4vw, 2.75rem);
     align-items: end;
     border-radius: var(--radius-case);
-    font-size: clamp(1.75rem, 4.4vw, 3.5rem);
+    font-size: clamp(1.5rem, 6.3vw, 3.5rem);
     line-height: 1;
+    text-wrap: balance;
     letter-spacing: -0.02em;
+  }
+
+  /* Without the scene, scrolling still puts the keys on the rails, seen from above, and writes the commands. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .story:not([data-stage]) {
+        /* A large key at the end of a rail would make the page wider. */
+        .moment {
+          overflow-x: clip;
+        }
+        .rail .keycap,
+        .deck .keycap[data-key] {
+          --lean: 14deg;
+          animation: key-lands linear both;
+          animation-timeline: view();
+          animation-range: entry 10% cover 24%;
+        }
+        :is(.rail, .deck) :nth-child(even).keycap,
+        li:nth-child(even) > .keycap {
+          --lean: -11deg;
+          animation-range: entry 40% cover 28%;
+        }
+        :is(.rail, .deck) :nth-child(3n).keycap,
+        li:nth-child(3n) > .keycap {
+          --lean: 7deg;
+          animation-range: entry 70% cover 32%;
+        }
+        .rail-command {
+          animation: command-written linear both;
+          animation-timeline: view();
+          animation-range: entry 60% cover 34%;
+        }
+      }
+    }
+  }
+  @keyframes key-lands {
+    from {
+      opacity: 0;
+      scale: 2.1;
+      rotate: var(--lean);
+    }
+    25% {
+      opacity: 1;
+    }
+  }
+  @keyframes command-written {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
   }
 
   /* Behind the whole story, from under the header on. The canvas stays in the window for as long as this lasts. */
@@ -908,6 +986,42 @@
     box-shadow: 0 1px 0 var(--key-mod-side);
     translate: 0 3px;
     transition-duration: var(--time-press);
+  }
+
+  /* A phone held sideways has no height to spare, and room in the header. The same as the variant `short`. */
+  @media (max-height: 480px) and (max-width: 1023px) {
+    .dock {
+      position: fixed;
+      top: 0.625rem;
+      bottom: auto;
+      left: calc(var(--spacing-gutter) + 2.25rem);
+      z-index: var(--layer-header);
+    }
+    .dock-case {
+      margin: 0;
+      padding: 5px 5px 9px;
+      translate: none;
+    }
+    .dock-key {
+      min-width: 2.125rem;
+      height: 2.25rem;
+      padding-inline: 0.375rem;
+    }
+    .hero-title {
+      font-size: 2.75rem;
+    }
+    .hero {
+      gap: 0.5rem;
+    }
+  }
+  /* Small phones: the keyboard matters more than the words about it. */
+  @media (width < 640px) and (height < 700px) {
+    .hero {
+      gap: 0.75rem;
+    }
+    .keyboard-note {
+      display: none;
+    }
   }
 
   @media (width >= 1024px) {

@@ -88,6 +88,44 @@ test("the key of a category picks its apps and brings them into view", async ({ 
   await expect(games.getByRole("option", { name: /^Jogos:/ })).toHaveAttribute("aria-selected", "true");
 });
 
+test("on a phone held sideways the distros are in the header, and cover nothing", async ({ page }) => {
+  await page.goto("/pt");
+  for (const key of (await page.locator("[data-app]").all()).slice(0, 12)) await key.tap();
+  for (const [width, height] of [
+    [568, 320],
+    [667, 375],
+    [844, 390],
+    [932, 430],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const boxes = await page.locator('header a, .dock-case, .hero h1, .hero a, .hero-copy button').evaluateAll((all) =>
+      all.flatMap((element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return right > left ? [{ name: element.textContent || element.ariaLabel || element.className, left, right, top, bottom }] : [];
+      }),
+    );
+    expect(boxes.length).toBeGreaterThan(6);
+    for (const [index, one] of boxes.entries()) {
+      expect(one.right, `${one.name} at ${width}px`).toBeLessThanOrEqual(width);
+      for (const other of boxes.slice(index + 1)) {
+        const apart = one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top;
+        expect(apart, `${one.name} and ${other.name} at ${width}px`).toBe(true);
+      }
+    }
+    // Something of the keyboard has to be there, or nobody would look for it.
+    expect((await page.locator(".keyboard-area").boundingBox())?.y).toBeLessThan(height - 20);
+  }
+});
+
+test("a long list of apps does not keep a phone from the script", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("[data-app]:not([aria-disabled])").evaluateAll((keys) => (keys as HTMLElement[]).slice(0, 80).forEach((key) => key.click()));
+  await expect(page.getByRole("banner").getByRole("link", { name: "Continue with 80 apps" })).toBeVisible();
+  const { height } = (await page.locator("#plan").boundingBox()) ?? { height: Infinity };
+  expect(height).toBeLessThan(2400);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+});
+
 test("importing a list fits a phone", async ({ page }) => {
   await page.goto("/dashboard");
   await page.getByRole("button", { name: "Import or compare" }).click();
