@@ -1,1 +1,1 @@
-Reinstall Linux without starting over. Below, every app of the BootStack catalog as a square in the color of its package source.
+(Re)install Linux without starting over. Below, a small 3D keyboard with only the keys of nine picked apps, each in the color of where it comes from. A penguin stands on the space bar, and the big Enter key says "Open the builder".

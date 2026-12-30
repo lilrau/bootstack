@@ -1,6 +1,6 @@
 # BootStack
 
-Reinstall Linux without starting over. Pick your apps, or bring the machine you already have, and BootStack writes one install
+(Re)install Linux without starting over. Pick your apps, or bring the machine you already have, and BootStack writes one install
 script with the right packages for your distro.
 
 <picture>

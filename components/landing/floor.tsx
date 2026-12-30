@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { CHOICE_KEY } from "@/lib/wall-choice";
 import { useLanding } from "./context";
 
@@ -10,6 +10,15 @@ const REMEMBER = `try{const d=JSON.parse(sessionStorage.getItem(${JSON.stringify
 /** The ground everything stands on, in the color of the distro. */
 export function Floor({ className, children }: { className?: string; children: ReactNode }) {
   const { distro } = useLanding();
+  // The browser of a phone paints its own bars in it, too.
+  useEffect(() => {
+    const probe = document.createElement("i");
+    probe.dataset.scene = distro.id;
+    document.body.append(probe);
+    const color = getComputedStyle(probe).getPropertyValue("--scene").trim();
+    probe.remove();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", color);
+  }, [distro.id]);
   return (
     <div data-scene={distro.id} className={`floor ${className ?? ""}`} suppressHydrationWarning>
       <script dangerouslySetInnerHTML={{ __html: REMEMBER }} />

@@ -30,3 +30,6 @@ export const siteViewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#0f1218" },
   ],
 };
+
+/** The floor of the distro it opens with. `Floor` follows the choice. */
+export const landingViewport: Viewport = { themeColor: "#d13f08" };
