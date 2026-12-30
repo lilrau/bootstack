@@ -37,8 +37,12 @@ export const useCopy = (): Copy => COPY[useContextValue().locale];
 export interface Landing {
   distro: WallDistro;
   distros: readonly WallDistro[];
+  /** Whether somebody chose it, or it is only where the page starts. */
+  chosen: boolean;
   /** The whole catalog, in the order of the keys. */
   apps: readonly LandingApp[];
+  /** How that order is divided. */
+  categories: readonly { id: string; count: number }[];
   /** What was picked and exists for this distro, in the order it was picked. */
   picked: readonly LandingApp[];
   /** To the builder, with the choice. */
@@ -62,6 +66,7 @@ export function useLanding(): Landing {
       const app = byId.get(id);
       return app?.source ? [app] : [];
     });
-    return { distro, distros: wall.distros, apps, picked, href: builderLink({ apps: picked.map(({ id }) => id), distro: choice.distro && distro.id }) };
+    const categories = wall.categories.map(({ id, apps: { length } }) => ({ id, count: length }));
+    return { distro, distros: wall.distros, chosen: choice.distro !== null, apps, categories, picked, href: builderLink({ apps: picked.map(({ id }) => id), distro: choice.distro && distro.id }) };
   }, [wall, choice]);
 }

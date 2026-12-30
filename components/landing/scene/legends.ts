@@ -1,6 +1,10 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RedFormat, UnsignedByteType } from "three";
 import { logoSymbol } from "@/components/brand-icon";
 
+/** How large the picture of a legend is on the key, in widths of a key. A word needs more room than a logo. */
+export const LOGO = 0.6;
+export const WORD = 2.2;
+
 export interface Legends {
   texture: DataTexture;
   /** Cells per side. The legend of app `n` is in cell `n`, row by row, and after them come the words. */
@@ -52,12 +56,14 @@ export async function drawLegends(apps: readonly { id: string; name: string }[],
     context.setTransform(1, 0, 0, 1, (at % side) * cell, Math.floor(at / side) * cell);
     if (word === "enter") {
       // The same arrow as on the button to the builder.
-      context.scale(cell / 24, cell / 24);
+      const size = (cell * LOGO) / WORD;
+      context.translate((cell - size) / 2, (cell - size) / 2);
+      context.scale(size / 24, size / 24);
       context.lineWidth = 2.5;
       context.lineCap = context.lineJoin = "round";
       context.stroke(new Path2D("M19 5v6a4 4 0 0 1-4 4H5M9 10l-5 5 5 5"));
     } else {
-      context.font = `700 ${cell * 0.34}px ${fontFamily}`;
+      context.font = `700 ${cell * 0.13}px ${fontFamily}`;
       context.fillText(word, cell / 2, cell / 2);
     }
   }

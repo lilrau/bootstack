@@ -4,7 +4,7 @@
  * does not compile.
  */
 
-import type { SourceType } from "@bootstack/core";
+import type { DistroId, SourceType } from "@bootstack/core";
 
 export type Locale = "en" | "pt";
 
@@ -15,7 +15,7 @@ export const LOCALES: Record<Locale, { path: string; tag: string; openGraph: str
 
 const en = {
   meta: {
-    title: "BootStack: reinstall Linux without starting over",
+    title: "BootStack: (re)install Linux without starting over",
     description:
       "Pick your apps or bring the machine you have, and get one install script with the right packages for your distro. In the browser and in the terminal.",
   },
@@ -27,7 +27,11 @@ const en = {
   open: ["Open the", "builder"],
   carry: (count: number) => ["Continue with", `${count} ${count === 1 ? "app" : "apps"}`],
   hero: {
-    title: ["Reinstall Linux", "without starting over"],
+    title: ["(Re)install", "without starting over"],
+    /** The rest of the first line. "Linux" until somebody chooses a distro. */
+    system: { debian: "Debian", ubuntu: "Ubuntu", arch: "Arch Linux", fedora: "Fedora", rhel: "RHEL", opensuse: "openSUSE", alpine: "Alpine Linux" } satisfies Record<DistroId, string>,
+    /** How wide the widest first line is, in letters of its size. Keeps the page still when the distro changes. */
+    titleWidth: 10.5,
     lead: "Every key is an app. Press the ones you use and get one script that installs them all.",
     list: "I already have a package list",
   },
@@ -39,6 +43,23 @@ const en = {
     notHere: (distro: string) => `not available on ${distro}`,
     example: "Example. Press any key to start your own.",
     clear: "Clear",
+    /** Short enough for a key. */
+    categories: {
+      browsers: "Web",
+      development: "Development",
+      cli: "CLI",
+      editors: "Editors",
+      terminals: "Shell",
+      containers: "Infra",
+      databases: "Data",
+      communication: "Chat",
+      media: "Media",
+      graphics: "Design",
+      productivity: "Office",
+      gaming: "Games",
+      system: "System",
+      security: "Security",
+    } as Record<string, string>,
   },
   distro: "Your distro",
   sources: {
@@ -65,7 +86,9 @@ const pt: Copy = {
   open: ["Abrir o", "builder"],
   carry: (count) => ["Continuar com", `${count} ${count === 1 ? "app" : "apps"}`],
   hero: {
-    title: ["(Re)construa o Linux", "sem começar do zero"],
+    title: ["(Re)construa o", "sem começar do zero"],
+    system: { debian: "Debian", ubuntu: "Ubuntu", arch: "Arch Linux", fedora: "Fedora", rhel: "RHEL", opensuse: "openSUSE", alpine: "Alpine" },
+    titleWidth: 11.8,
     lead: "Cada tecla é um app. Aperte os que você usa e receba um script que instala todos.",
     list: "Já tenho uma lista de pacotes",
   },
@@ -76,6 +99,22 @@ const pt: Copy = {
     notHere: (distro) => `não disponível no ${distro}`,
     example: "Exemplo. Aperte uma tecla para começar o seu.",
     clear: "Limpar",
+    categories: {
+      browsers: "Web",
+      development: "Programação",
+      cli: "CLI",
+      editors: "Editores",
+      terminals: "Shell",
+      containers: "Infra",
+      databases: "Dados",
+      communication: "Chat",
+      media: "Mídia",
+      graphics: "Design",
+      productivity: "Escritório",
+      gaming: "Jogos",
+      system: "Sistema",
+      security: "Segurança",
+    },
   },
   distro: "Sua distro",
   sources: {

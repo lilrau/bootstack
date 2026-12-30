@@ -16,7 +16,8 @@ const indexOf = (target: EventTarget): number | null => {
 /** Every app of the catalog as a key. Pressing one picks it. */
 export function Keyboard() {
   const copy = useCopy();
-  const { apps, distro, picked } = useLanding();
+  const { apps, categories, distro, picked } = useLanding();
+  const named = useMemo(() => categories.map(({ id, count }) => ({ name: copy.keyboard.categories[id] ?? id, count })), [categories, copy]);
   const root = useRef<HTMLDivElement>(null);
   const [pointed, setPointed] = useState<Pointed | null>(null);
   const [active, setActive] = useState(0);
@@ -64,7 +65,10 @@ export function Keyboard() {
   };
   const onClick = (event: MouseEvent) => {
     const index = indexOf(event.target);
-    if (index !== null) choose(index);
+    if (index !== null) return choose(index);
+    // The key of a category brings its apps into view, on a keyboard that is wider than the screen.
+    const group = event.target instanceof Element && event.target.closest("[data-category]")?.parentElement;
+    if (group) group.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest", inline: "center" });
   };
 
   const focusKey = (index: number) => {
@@ -120,11 +124,11 @@ export function Keyboard() {
 
   return (
     <div ref={root} className="keyboard-area" data-solid={solid || undefined} onPointerOver={hover} onPointerLeave={hover} onFocus={onFocus} onBlur={() => setPointed(null)} onClick={onClick} onKeyDown={onKeyDown}>
-      <SceneCanvas ref={scene} apps={apps} down={down} pointed={pointed?.index ?? null} onReady={setSolid} onPoint={pointAt} onPress={choose} onFrame={onFrame} />
+      <SceneCanvas ref={scene} apps={apps} categories={named} down={down} pointed={pointed?.index ?? null} onReady={setSolid} onPoint={pointAt} onPress={choose} onFrame={onFrame} />
       <p data-clear className="keyboard-note" aria-hidden={example.length === 0} data-shown={example.length > 0 || undefined}>
         {copy.keyboard.example}
       </p>
-      <FlatKeyboard apps={apps} distro={distro.name} down={down} picked={picked} active={active} onScroll={follow} />
+      <FlatKeyboard apps={apps} categories={categories} distro={distro.name} down={down} picked={picked} active={active} onScroll={follow} />
       {pointed ? <KeyLabel pointed={pointed} distro={distro.name} ring={solid && ring} /> : null}
     </div>
   );

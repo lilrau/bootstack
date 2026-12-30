@@ -42,7 +42,7 @@ export interface WallDistro {
 
 export interface Wall {
   distros: WallDistro[];
-  categories: { name: string; apps: WallApp[] }[];
+  categories: { id: string; name: string; apps: WallApp[] }[];
 }
 
 const LETTERS: Record<SourceType, string> = { native: "n", vendor: "v", flatpak: "f", aur: "a", snap: "s", script: "x" };
@@ -70,6 +70,7 @@ export function wall(): Wall {
       };
     }),
     categories: CATEGORIES.map((category) => ({
+      id: category.id,
       name: category.name,
       apps: CATALOG.filter((app) => app.category === category.id).map((app): WallApp => {
         const found = resolved.map((map) => map.get(app.id) ?? null);

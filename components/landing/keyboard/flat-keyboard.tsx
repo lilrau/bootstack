@@ -3,11 +3,12 @@
 import { CornerDownLeft } from "lucide-react";
 import { memo, type CSSProperties } from "react";
 import { AppGlyph } from "@/components/brand-icon";
-import { useCopy, type LandingApp } from "../context";
-import { layoutKeyboard, STRIP, WIDE, type PlainKey } from "./layout";
+import { useCopy, type Landing, type LandingApp } from "../context";
+import { layoutGroup, layoutKeyboard, STRIP, WIDE, type PlainKey } from "./layout";
 
 interface FlatKeyboardProps {
   apps: readonly LandingApp[];
+  categories: Landing["categories"];
   distro: string;
   /** What looks picked: the choice, or the example. */
   down: ReadonlySet<string>;
@@ -20,33 +21,49 @@ interface FlatKeyboardProps {
  * The keyboard in HTML. It is the real control even when the 3D scene is on
  * screen, and what everybody sees who has no WebGL or asked for less motion.
  */
-export const FlatKeyboard = memo(function FlatKeyboard({ apps, distro, down, picked, active, onScroll }: FlatKeyboardProps) {
+export const FlatKeyboard = memo(function FlatKeyboard({ apps, categories, distro, down, picked, active, onScroll }: FlatKeyboardProps) {
   const copy = useCopy();
   const chosen = new Set(picked.map((app) => app.id));
-  const wide = layoutKeyboard(apps.length, WIDE);
-  const strip = layoutKeyboard(apps.length, STRIP);
+  const counts = categories.map(({ count }) => count);
+  const wide = layoutKeyboard(counts, WIDE);
+  const strip = layoutKeyboard(counts, STRIP);
+  const key = (app: LandingApp, index: number) => (
+    <span
+      key={app.id}
+      role="option"
+      aria-selected={chosen.has(app.id)}
+      aria-disabled={app.source === null || undefined}
+      aria-label={app.source ? copy.keyboard.key(app.name, app.packages, copy.sources[app.source](distro)) : copy.keyboard.missing(app.name, distro)}
+      tabIndex={index === active ? 0 : -1}
+      data-app={index}
+      data-key={down.has(app.id) && app.source ? app.source : undefined}
+      data-double={[wide.apps[index]?.width === 2 && "wide", strip.apps[index]?.width === 2 && "strip"].filter(Boolean).join(" ") || undefined}
+      className="keycap"
+      style={{ "--i": index } as CSSProperties}
+    >
+      <AppGlyph id={app.id} name={app.name} />
+    </span>
+  );
   return (
     <div className="keyboard-scroll" onScroll={onScroll}>
       <div className="keyboard-case" style={{ "--wide": wide.columns, "--strip": strip.columns } as CSSProperties}>
         <div role="listbox" aria-multiselectable="true" aria-label={copy.keyboard.label(apps.length)} className="keyboard-keys">
-          {apps.map((app, index) => (
-            <span
-              key={app.id}
-              role="option"
-              aria-selected={chosen.has(app.id)}
-              aria-disabled={app.source === null || undefined}
-              aria-label={app.source ? copy.keyboard.key(app.name, app.packages, copy.sources[app.source](distro)) : copy.keyboard.missing(app.name, distro)}
-              tabIndex={index === active ? 0 : -1}
-              data-app={index}
-              data-key={down.has(app.id) && app.source ? app.source : undefined}
-              className="keycap"
-              style={{ "--i": index } as CSSProperties}
-            >
-              <AppGlyph id={app.id} name={app.name} />
-            </span>
-          ))}
-          <Fillers keys={wide.plain} className="max-lg:hidden" />
-          <Fillers keys={strip.plain} className="lg:hidden" />
+          {categories.map(({ id, count }, group) => {
+            const start = counts.slice(0, group).reduce((sum, size) => sum + size, 0);
+            const [large, small] = [layoutGroup(count, WIDE), layoutGroup(count, STRIP)];
+            const name = copy.keyboard.categories[id] ?? id;
+            return (
+              <div key={id} role="group" aria-label={name} data-group={group} className="keyboard-group" style={{ "--wide": large.columns, "--strip": small.columns } as CSSProperties}>
+                {/* The group has the name. This key only shows it, and shows the way there. */}
+                <span aria-hidden data-category={group} className="keycap keycap-plain keycap-category">
+                  {name}
+                </span>
+                {apps.slice(start, start + count).map((app, index) => key(app, start + index))}
+                <Fillers count={large.empty} className="max-lg:hidden" />
+                <Fillers count={small.empty} className="lg:hidden" />
+              </div>
+            );
+          })}
         </div>
         <Bottom keys={wide.plain} columns={wide.columns} className="max-lg:hidden" />
         <Bottom keys={strip.plain} columns={strip.columns} className="lg:hidden" />
@@ -55,8 +72,8 @@ export const FlatKeyboard = memo(function FlatKeyboard({ apps, distro, down, pic
   );
 });
 
-function Fillers({ keys, className }: { keys: readonly PlainKey[]; className: string }) {
-  return keys.filter((key) => key.legend === "" && key.width === 1).map((key) => <span key={`${key.column}/${key.row}`} aria-hidden className={`keycap keycap-plain ${className}`} />);
+function Fillers({ count, className }: { count: number; className: string }) {
+  return Array.from({ length: count }, (_, index) => <span key={index} aria-hidden className={`keycap keycap-plain ${className}`} />);
 }
 
 function Bottom({ keys, columns, className }: { keys: readonly PlainKey[]; columns: number; className: string }) {

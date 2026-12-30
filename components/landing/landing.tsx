@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { COPY, type Locale } from "@/lib/copy";
+import type { Locale } from "@/lib/copy";
 import type { Wall } from "@/lib/landing";
 import { cn } from "@/lib/utils";
 import { LandingProvider } from "./context";
@@ -19,7 +19,7 @@ export function Landing({ locale, wall, footer, children }: { locale: Locale; wa
         <Header />
         <main id="content" tabIndex={-1} className="scroll-mt-(--spacing-header) outline-none">
           <div className="relative">
-            <Hero title={COPY[locale].hero.title} />
+            <Hero />
             <DistroDock />
           </div>
           {children ? <div className="bg-page font-sans text-ink">{children}</div> : null}

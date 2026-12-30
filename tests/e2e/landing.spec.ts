@@ -23,7 +23,7 @@ test("every link on the landing page leads somewhere", async ({ page, request })
 
 test("each language is a page of its own, and says so", async ({ page }) => {
   for (const [path, lang, title] of [
-    ["/", "en", "Reinstall Linux without starting over"],
+    ["/", "en", "(Re)install Linux without starting over"],
     ["/pt", "pt-BR", "(Re)construa o Linux sem começar do zero"],
   ] as const) {
     await page.goto(path);
@@ -31,6 +31,37 @@ test("each language is a page of its own, and says so", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
     for (const other of ["en", "pt-BR", "x-default"]) await expect(page.locator(`link[rel="alternate"][hreflang="${other}"]`)).toHaveCount(1);
     expect(new URL((await page.locator('link[rel="canonical"]').getAttribute("href")) ?? "").pathname).toBe(path);
+  }
+});
+
+test("the title names the distro that was chosen, and nothing moves for it", async ({ page }) => {
+  for (const [path, before, after] of [
+    ["/", "(Re)install Linux without starting over", "(Re)install Arch Linux without starting over"],
+    ["/pt", "(Re)construa o Linux sem começar do zero", "(Re)construa o openSUSE sem começar do zero"],
+  ] as const) {
+    await page.goto(path);
+    await page.evaluate(() => sessionStorage.clear());
+    await page.reload();
+    const title = page.getByRole("heading", { level: 1 });
+    const button = page.getByRole("main").getByRole("link", { name: TO_BUILDER });
+    for (const width of [390, 700, 1024, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.evaluate(() => document.fonts.ready);
+      // On the page and not in the window, because a click may scroll.
+      const where = () => button.evaluate((link) => [link.getBoundingClientRect().left, link.getBoundingClientRect().top + window.scrollY]);
+      const place = await where();
+      for (const entry of await distros(page).getByRole("button").all()) {
+        await entry.click();
+        expect(await where(), `${await title.textContent()} at ${width}px`).toEqual(place);
+        const lines = await title.locator("> span").evaluateAll((spans) => spans.map((span) => span.getBoundingClientRect().right));
+        expect(Math.max(...lines), `${await title.textContent()} at ${width}px`).toBeLessThanOrEqual(width);
+      }
+    }
+    await page.evaluate(() => sessionStorage.clear());
+    await page.reload();
+    await expect(title).toHaveText(before);
+    await distros(page).getByRole("button", { name: path === "/" ? "Arch" : "openSUSE" }).click();
+    await expect(title).toHaveText(after);
   }
 });
 
@@ -60,6 +91,9 @@ test("the keyboard shows where a distro gets each app, and starts a setup", asyn
   // The keyboard is one tab stop; arrows move between keys.
   await expect(key(page, "Firefox")).toBeFocused();
   await page.keyboard.press("ArrowRight");
+  await expect(key(page, "Git")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Space");
   await page.getByRole("main").getByRole("link", { name: "Continue with 2 apps" }).click();
   await expect(distro(page)).toHaveAccessibleName(/Arch/);

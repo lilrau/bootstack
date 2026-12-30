@@ -2,27 +2,33 @@
 
 import { CornerDownLeft } from "lucide-react";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { wallChoice } from "@/lib/wall-choice";
 import { BuilderLink } from "./builder-link";
 import { useCopy, useLanding } from "./context";
 import { Keyboard } from "./keyboard/keyboard";
 
 /** The first screen: what this is, the keyboard, and the way on. */
-export function Hero({ title }: { title: readonly string[] }) {
+export function Hero() {
   const copy = useCopy();
-  const { picked } = useLanding();
+  const { picked, distro, chosen } = useLanding();
+  const { title, system, titleWidth } = copy.hero;
+  const name = chosen ? system[distro.id] : "Linux";
   return (
     <section className="hero">
       {/* What has `data-clear` is never covered by the 3D keyboard. */}
       <div className="hero-copy grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 px-gutter pt-2 sm:pt-5 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-y-7">
-        <h1 className="text-hero">
-          {title.map((line, index) => (
-            // The space keeps the lines apart for a screen reader, and where the title wraps by itself.
-            <span key={line} data-clear className="sm:block sm:w-max">
-              {index > 0 ? " " : ""}
-              {line}
+        <h1 className="hero-title" style={{ "--title-width": titleWidth } as CSSProperties}>
+          <span data-clear className="sm:block sm:w-max">
+            {title[0]}{" "}
+            {/* Another element for another name, so that it comes in anew. */}
+            <span key={name} className={chosen ? "hero-system" : undefined}>
+              {name}
             </span>
-          ))}
+          </span>{" "}
+          <span data-clear className="sm:block sm:w-max">
+            {title[1]}
+          </span>
         </h1>
         <p data-clear className="max-w-[40ch] text-pretty text-lead lg:max-w-[26ch] lg:self-start lg:justify-self-end lg:pt-2">
           {copy.hero.lead}

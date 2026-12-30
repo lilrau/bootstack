@@ -1,5 +1,4 @@
 import {
-  type BufferGeometry,
   Color,
   DirectionalLight,
   InstancedBufferAttribute,
@@ -22,7 +21,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import type { KeyboardLayout } from "../keyboard/layout";
 import { KEY_HEIGHT, keyGeometry } from "./key-shape";
-import { drawLegends } from "./legends";
+import { drawLegends, LOGO, WORD } from "./legends";
 import { FIELD_OF_VIEW, placeOf, projectBy, slideLimits, under, type Pose } from "./pose";
 
 /*
@@ -42,6 +41,8 @@ export interface SceneOptions {
   canvas: HTMLCanvasElement;
   apps: readonly { id: string; name: string }[];
   layout: KeyboardLayout;
+  /** What the keys of the categories say. */
+  categories: readonly string[];
   fontFamily: string;
   colors: { case: string; plain: readonly [cap: string, legend: string] };
   /** Fewer triangles, a smaller texture and simpler shadows. */
@@ -55,6 +56,10 @@ const PRESSED = -0.3;
 const POINTED = 0.12;
 
 interface KeyState {
+  mesh: InstancedMesh;
+  inks: InstancedBufferAttribute;
+  /** Which key of its mesh it is. */
+  at: number;
   y: number;
   speed: number;
   /** Turns of a picked key, a little different for each. */
@@ -66,9 +71,9 @@ interface KeyState {
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
-export async function createScene({ canvas, apps, layout, fontFamily, colors, light, onLost }: SceneOptions) {
+export async function createScene({ canvas, apps, layout, categories, fontFamily, colors, light, onLost }: SceneOptions) {
   // Most plain keys say nothing, and the empty word is for them.
-  const words = [...new Set(["", ...layout.plain.map((key) => key.legend)])];
+  const words = [...new Set(["", ...layout.plain.map((key) => key.legend), ...categories])];
   const legends = await drawLegends(apps, words, fontFamily, light ? 2048 : 4096);
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
@@ -122,14 +127,14 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
     shader.uniforms.legends = { value: legends.texture };
     shader.uniforms.side = { value: legends.side };
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute vec3 legendColor;\nattribute float cell;\nvarying vec3 vLegendColor;\nvarying float vCell;\nvarying vec3 vPlace;\nvarying float vUp;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLegendColor = legendColor;\nvCell = cell;\nvPlace = position;\nvUp = normal.y;");
+      .replace("#include <common>", "#include <common>\nattribute vec3 legendColor;\nattribute float cell;\nattribute float spread;\nvarying float vSpread;\nvarying vec3 vLegendColor;\nvarying float vCell;\nvarying vec3 vPlace;\nvarying float vUp;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLegendColor = legendColor;\nvCell = cell;\nvSpread = spread;\nvPlace = position;\nvUp = normal.y;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D legends;\nuniform float side;\nvarying vec3 vLegendColor;\nvarying float vCell;\nvarying vec3 vPlace;\nvarying float vUp;")
+      .replace("#include <common>", "#include <common>\nuniform sampler2D legends;\nuniform float side;\nvarying float vSpread;\nvarying vec3 vLegendColor;\nvarying float vCell;\nvarying vec3 vPlace;\nvarying float vUp;")
       .replace(
         "#include <color_fragment>",
         /* glsl */ `#include <color_fragment>
-        vec2 spot = vec2(vPlace.x, vPlace.z + 0.03) / 0.6 + 0.5;
+        vec2 spot = vec2(vPlace.x, vPlace.z + 0.03) / vSpread + 0.5;
         // Measured before the edge of the legend cuts it off, or a line would show there.
         // A little less than it is, because legends are read at an angle.
         vec2 alongX = dFdx(spot) * 0.6 / side;
@@ -144,36 +149,65 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
       // Ink is matte. The shine of the plastic would turn black into gray.
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor *= 1.0 - 0.8 * ink;\nmaterial.specularColorBlended *= 1.0 - 0.8 * ink;");
   };
-  const legendsOf = (geometry: BufferGeometry, cells: readonly number[], colorOf: Color) => {
-    const inks = new InstancedBufferAttribute(new Float32Array(cells.flatMap(() => colorOf.toArray())), 3);
-    geometry.setAttribute("legendColor", inks);
-    geometry.setAttribute("cell", new InstancedBufferAttribute(Float32Array.from(cells), 1));
-    return inks;
+  const cast = (place: { width: number }, count: number, cells: readonly number[], spread: number) => {
+    const mesh = new InstancedMesh(keyGeometry(place.width, light ? 3 : 4), cap, count);
+    const inks = new InstancedBufferAttribute(new Float32Array(count * 3), 3);
+    mesh.geometry.setAttribute("legendColor", inks);
+    mesh.geometry.setAttribute("cell", new InstancedBufferAttribute(Float32Array.from(cells), 1));
+    mesh.geometry.setAttribute("spread", new InstancedBufferAttribute(new Float32Array(count).fill(spread), 1));
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return { mesh, inks };
   };
+  const widthsOf = (places: readonly { width: number }[]) => new Set(places.map(({ width }) => width));
+  const plainColors = colors.plain.map((color) => new Color(color)) as [Color, Color];
 
-  /* Keys that stand for no app: one mesh per width. */
-  for (const width of new Set(layout.plain.map((key) => key.width))) {
+  /* Keys that never move: one mesh per width. */
+  for (const width of widthsOf(layout.plain)) {
     const those = layout.plain.filter((key) => key.width === width);
-    const mesh = new InstancedMesh(keyGeometry(width, 4), cap, those.length);
-    legendsOf(mesh.geometry, those.map((key) => apps.length + words.indexOf(key.legend)), new Color(colors.plain[1]));
+    const { mesh, inks } = cast({ width }, those.length, those.map((key) => apps.length + words.indexOf(key.legend)), WORD);
     for (const [index, key] of those.entries()) {
       const [x, z] = centerOf(key);
       dummy.position.set(x, 0, z);
       dummy.updateMatrix();
       mesh.setMatrixAt(index, dummy.matrix);
-      mesh.setColorAt(index, new Color(colors.plain[0]));
+      mesh.setColorAt(index, plainColors[0]);
+      plainColors[1].toArray(inks.array, index * 3);
     }
-    mesh.castShadow = mesh.receiveShadow = true;
-    scene.add(mesh);
   }
 
-  const keys = new InstancedMesh(keyGeometry(1, light ? 3 : 4), cap, apps.length);
-  keys.castShadow = keys.receiveShadow = true;
-  keys.frustumCulled = false;
-  const legendColors = legendsOf(keys.geometry, [...apps.keys()], new Color("#000000"));
-  scene.add(keys);
+  /* Keys that do: first one per app, then one per category. */
+  const places = [...layout.apps, ...layout.categories];
+  const states: KeyState[] = [];
+  const meshes: ReturnType<typeof cast>[] = [];
+  for (const [kind, spread] of [
+    ["app", LOGO],
+    ["category", WORD],
+  ] as const) {
+    const all = [...places.entries()].filter(([index]) => index < apps.length === (kind === "app"));
+    for (const width of widthsOf(all.map(([, place]) => place))) {
+      const those = all.filter(([, place]) => place.width === width);
+      const made = cast({ width }, those.length, those.map(([index]) => (kind === "app" ? index : apps.length + words.indexOf(categories[index - apps.length] ?? ""))), spread);
+      meshes.push(made);
+      for (const [at, [index]] of those.entries()) {
+        states[index] = { ...made, at, y: 0, speed: 0, lean: kind === "app" ? (((index * 7919) % 101) / 50 - 1) * 0.16 : 0, color: plainColors[0].clone(), legend: plainColors[1].clone() };
+      }
+    }
+  }
+  const paint = ({ mesh, inks, at, color, legend }: KeyState) => {
+    mesh.setColorAt(at, color);
+    legend.toArray(inks.array, at * 3);
+  };
+  for (const state of states) paint(state);
+  const showPaint = () => {
+    for (const { mesh, inks } of meshes) {
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      inks.needsUpdate = true;
+    }
+  };
+  const categoryLook = { color: plainColors[0], legend: plainColors[1], picked: false };
 
-  const states: KeyState[] = apps.map((_, index) => ({ y: 0, speed: 0, lean: (((index * 7919) % 101) / 50 - 1) * 0.16, color: new Color("#ffffff"), legend: new Color("#000000") }));
   let looks: { color: Color; legend: Color; picked: boolean }[] = [];
   let pointed: number | null = null;
   let held: number | null = null;
@@ -236,7 +270,7 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
     let moved = false;
     let colored = false;
     for (const [index, state] of states.entries()) {
-      const look = looks[index];
+      const look = index < apps.length ? looks[index] : categoryLook;
       if (!look) continue;
       const target = held === index ? PRESSED : (look.picked ? PICKED : 0) + (pointed === index ? POINTED : 0);
       if (Math.abs(target - state.y) > 0.001 || Math.abs(state.speed) > 0.01) {
@@ -257,8 +291,7 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
           const amount = 1 - Math.exp(-step * 14);
           state.color.lerp(look.color, amount);
           state.legend.lerp(look.legend, amount);
-          keys.setColorAt(index, state.color);
-          state.legend.toArray(legendColors.array, index * 3);
+          paint(state);
           colored = true;
         }
       }
@@ -267,10 +300,7 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
       place3d();
       renderer.shadowMap.needsUpdate = true;
     }
-    if (colored) {
-      if (keys.instanceColor) keys.instanceColor.needsUpdate = true;
-      legendColors.needsUpdate = true;
-    }
+    if (colored) showPaint();
     aim();
     renderer.render(scene, camera);
     listener?.();
@@ -284,16 +314,16 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
 
   const place3d = () => {
     for (const [index, state] of states.entries()) {
-      const key = layout.apps[index];
+      const key = places[index];
       if (!key) continue;
       const [x, z] = centerOf(key);
       const out = Math.max(0, state.y / PICKED);
       dummy.position.set(x, state.y, z);
       dummy.rotation.set(state.lean * out, state.lean * 1.4 * out, -state.lean * out);
       dummy.updateMatrix();
-      keys.setMatrixAt(index, dummy.matrix);
+      state.mesh.setMatrixAt(state.at, dummy.matrix);
     }
-    keys.instanceMatrix.needsUpdate = true;
+    for (const { mesh } of meshes) mesh.instanceMatrix.needsUpdate = true;
   };
 
   /** Where a point of the keyboard is on the canvas, in CSS pixels. */
@@ -355,11 +385,9 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
           if (!look) continue;
           state.color.copy(look.color);
           state.legend.copy(look.legend);
-          keys.setColorAt(index, state.color);
-          state.legend.toArray(legendColors.array, index * 3);
+          paint(state);
         }
-        if (keys.instanceColor) keys.instanceColor.needsUpdate = true;
-        legendColors.needsUpdate = true;
+        showPaint();
       }
       invalidate();
     },
@@ -373,11 +401,25 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
       held = index;
       invalidate();
     },
-    /** Which key is under a pixel. Those that stand out hide what is behind them, so they come first. */
+    /** The keys of a category jump, one column after the other. */
+    hop(category: number) {
+      const over = layout.categories[category];
+      if (!over) return;
+      for (const [index, { column }] of layout.apps.entries()) {
+        const along = column - over.column;
+        if (along < 0 || along >= over.width) continue;
+        setTimeout(() => {
+          const state = states[index];
+          if (state) state.speed += 20;
+          invalidate();
+        }, along * 45);
+      }
+    },
+    /** Which key is under a pixel. After the apps come the categories. Those that stand out hide what is behind them, so they come first. */
     keyAt(x: number, y: number): number | null {
       for (const height of [KEY_HEIGHT + PICKED, KEY_HEIGHT]) {
         const { column, row } = meet(x, y, height);
-        const index = layout.apps.findIndex((key) => column >= key.column && column < key.column + key.width && row >= key.row && row < key.row + 1);
+        const index = places.findIndex((key) => column >= key.column && column < key.column + key.width && row >= key.row && row < key.row + 1);
         const state = states[index];
         if (state && (height === KEY_HEIGHT || state.y > PICKED / 2)) return index;
       }
@@ -385,7 +427,7 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
     },
     /** The middle of the far edge of a key, where its label goes, and how wide the key looks. */
     topOf(index: number) {
-      const key = layout.apps[index];
+      const key = places[index];
       if (!key) return null;
       const [x, z] = centerOf(key);
       const y = KEY_HEIGHT + Math.max(0, states[index]?.y ?? 0);
@@ -393,7 +435,7 @@ export async function createScene({ canvas, apps, layout, fontFamily, colors, li
     },
     /** Where a key is going to be from left to right, once nothing moves anymore. */
     restOf(index: number) {
-      const key = layout.apps[index];
+      const key = places[index];
       if (!key) return undefined;
       const [x, z] = centerOf(key);
       return projectBy(placeOf(to, size, panTarget), size, new Vector3(x, KEY_HEIGHT, z)).x;

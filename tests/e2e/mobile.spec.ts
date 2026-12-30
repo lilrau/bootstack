@@ -71,10 +71,21 @@ test("a tap on a key names the source for as long as it takes to read it", async
 test("the keys are big enough for a finger", async ({ page }) => {
   await page.goto("/");
   // The gaps belong to the keys, so what counts is how far apart they are.
-  const [first, below] = [await page.getByRole("option").nth(0).boundingBox(), await page.getByRole("option").nth(1).boundingBox()];
-  const right = await page.getByRole("option").nth(7).boundingBox();
-  expect((below?.y ?? 0) - (first?.y ?? 0)).toBeGreaterThanOrEqual(44);
+  const [first, right, below] = [await page.getByRole("option").nth(0).boundingBox(), await page.getByRole("option").nth(1).boundingBox(), await page.getByRole("option").nth(2).boundingBox()];
   expect((right?.x ?? 0) - (first?.x ?? 0)).toBeGreaterThanOrEqual(44);
+  expect((below?.y ?? 0) - (first?.y ?? 0)).toBeGreaterThanOrEqual(44);
+});
+
+test("the key of a category brings its apps into view", async ({ page }) => {
+  await page.goto("/pt");
+  const games = page.getByRole("group", { name: "Jogos" });
+  await expect(games.getByRole("option", { name: /^Steam,/ })).not.toBeInViewport();
+  // Whoever slides the keyboard a little sees the next names. This is about the last step.
+  await page.locator(".keyboard-scroll").evaluate((area) => area.scrollTo({ left: 1450 }));
+  await games.getByText("Jogos").tap();
+  await expect(games.getByRole("option", { name: /^Steam,/ })).toBeInViewport({ ratio: 1 });
+  // It is not an app, so nothing was picked.
+  await expect(page.getByRole("option", { selected: true })).toHaveCount(0);
 });
 
 test("importing a list fits a phone", async ({ page }) => {

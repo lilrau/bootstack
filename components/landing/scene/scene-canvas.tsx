@@ -16,6 +16,7 @@ export interface SceneHandle {
 interface SceneCanvasProps {
   ref: Ref<SceneHandle>;
   apps: readonly LandingApp[];
+  categories: readonly { name: string; count: number }[];
   down: ReadonlySet<string>;
   pointed: number | null;
   /** From here on the scene is what people see, or no longer. */
@@ -58,7 +59,7 @@ function readColors(element: HTMLElement) {
   return { ...plain, sources };
 }
 
-export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPress, onFrame }: SceneCanvasProps) {
+export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onPoint, onPress, onFrame }: SceneCanvasProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<KeyboardScene | null>(null);
   const colors = useRef<ReturnType<typeof readColors> | null>(null);
@@ -80,12 +81,18 @@ export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPres
     });
   });
 
+  /** Only apps have something to say. The keys of the categories come after them. */
+  const pointTo = ({ x, y }: { x: number; y: number }) => {
+    const index = scene.current?.keyAt(x, y) ?? null;
+    if (canvas.current) canvas.current.style.cursor = index === null ? "" : "pointer";
+    onPoint(index !== null && index < apps.length ? index : null);
+  };
   const finish = useEffectEvent((done: boolean) => {
     setReady(done);
     onReady(done);
   });
   const frame = useEffectEvent(() => {
-    if (mouse.current) onPoint(scene.current?.keyAt(mouse.current.x, mouse.current.y) ?? null);
+    if (mouse.current) pointTo(mouse.current);
     onFrame();
   });
 
@@ -117,7 +124,11 @@ export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPres
       made = await createScene({
         canvas: element,
         apps,
-        layout: layoutKeyboard(apps.length, large ? WIDE : STRIP),
+        layout: layoutKeyboard(
+          categories.map(({ count }) => count),
+          large ? WIDE : STRIP,
+        ),
+        categories: categories.map(({ name }) => name),
         fontFamily: getComputedStyle(element).fontFamily,
         colors: { case: set.case, plain: set.plain },
         light: !large,
@@ -181,6 +192,14 @@ export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPres
     scene.current?.pan(pan.current);
   };
 
+  /** Slides a key to the middle, unless it is already further inside than a share of the width. */
+  const bringIn = (index: number, inside: number) => {
+    const x = scene.current?.restOf(index);
+    const width = canvas.current?.getBoundingClientRect().width ?? 0;
+    if (x === undefined || (x > width * inside && x < width * (1 - inside))) return;
+    panTo(pan.current + width / 2 - x);
+  };
+
   useImperativeHandle(ref, () => ({
     locate(index) {
       const spot = ready ? scene.current?.topOf(index) : null;
@@ -189,10 +208,7 @@ export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPres
     },
     reveal(index) {
       mouse.current = null;
-      const x = scene.current?.restOf(index);
-      const width = canvas.current?.getBoundingClientRect().width ?? 0;
-      if (x === undefined || (x > width * 0.12 && x < width * 0.88)) return;
-      panTo(pan.current + width / 2 - x);
+      bringIn(index, 0.12);
     },
   }));
 
@@ -214,7 +230,7 @@ export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPres
     }
     if (event.pointerType === "touch") return;
     mouse.current = { x, y };
-    onPoint(scene.current?.keyAt(x, y) ?? null);
+    pointTo(mouse.current);
     // The end of a long keyboard comes closer as the pointer goes there.
     const { least, most } = limits();
     const share = Math.max(-1, Math.min(1, ((x / width) * 2 - 1) * 1.1));
@@ -226,7 +242,7 @@ export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPres
     const { x, y } = at(event);
     const index = scene.current?.keyAt(x, y) ?? null;
     drag.current = { x: event.clientX, pan: pan.current, moved: false, index };
-    scene.current?.hold(index !== null && apps[index]?.source ? index : null);
+    scene.current?.hold(index !== null && (index >= apps.length || apps[index]?.source) ? index : null);
   };
 
   const onPointerUp = (event: PointerEvent) => {
@@ -234,6 +250,13 @@ export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPres
     drag.current = null;
     scene.current?.hold(null);
     if (!held || held.moved || event.type !== "pointerup") return;
+    if (held.index !== null && held.index >= apps.length) {
+      const category = held.index - apps.length;
+      scene.current?.hop(category);
+      // A mouse already moves the keyboard by itself.
+      if (event.pointerType !== "mouse") bringIn(held.index, 0.5);
+      return onPoint(null);
+    }
     onPoint(held.index);
     if (held.index !== null) onPress(held.index);
   };
@@ -244,7 +267,6 @@ export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPres
       aria-hidden
       data-ready={ready || undefined}
       className="scene-canvas"
-      style={{ cursor: pointed !== null ? "pointer" : undefined }}
       onPointerMove={onPointerMove}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
@@ -263,8 +285,8 @@ export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPres
 function flatPose(area: HTMLElement, canvas: HTMLElement): Pose {
   const box = canvas.getBoundingClientRect();
   const body = area.querySelector(".keyboard-case")?.getBoundingClientRect() ?? box;
-  const [first, second] = [...area.querySelectorAll('[data-app="0"], [data-app="7"], [data-app="1"]')].map((key) => key.getBoundingClientRect());
-  const pitch = Math.max(Math.abs((second?.left ?? 0) - (first?.left ?? 0)), Math.abs((second?.top ?? 0) - (first?.top ?? 0))) || 40;
+  // The bottom row of the layout in use is exactly as high as a key.
+  const pitch = Math.max(...[...area.querySelectorAll(".keyboard-bottom")].map((row) => row.getBoundingClientRect().height)) || 40;
   return { x: body.left + body.width / 2 - box.left - box.width / 2, y: body.top + body.height / 2 - box.top - box.height / 2, pitch, tilt: 0, turn: 0 };
 }
 
@@ -279,7 +301,7 @@ function heroPose(scene: KeyboardScene, area: HTMLElement, canvas: HTMLElement, 
   if (!large) {
     // Keys for a finger, and larger ones where there is room between the text and the distros.
     const room = window.innerHeight - 90 - (Math.max(...texts.map(({ y }) => y)) + box.top + window.scrollY);
-    return scene.under({ pitch: Math.min(92, Math.max(54, room / 8.6)), tilt: 26, turn: 0 }, 8, texts);
+    return scene.under({ pitch: Math.min(92, Math.max(54, room / 9.4)), tilt: 26, turn: 0 }, 8, texts);
   }
   return scene.under({ pitch: Math.max(46, box.width / 25), tilt: 44, turn: -16 }, box.width * 0.05, texts);
 }
