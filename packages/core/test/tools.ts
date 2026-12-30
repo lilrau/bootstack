@@ -6,25 +6,37 @@ import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { DistroId } from "../src";
 
+/** A fixed release, so a new one does not fail an unrelated change. */
+const SHELLCHECK_RELEASE = "v0.12.0";
+
 /**
- * The real ShellCheck binary. The npm package downloads it on first use and
- * otherwise only wraps it, which is slow when checking many files.
+ * The real ShellCheck binary. The npm package only wraps it, which is slow when
+ * checking many files. On first use the package would ask the GitHub API for the
+ * latest release, and that turns away computers that share an address, as in CI.
  */
-function locateShellcheck(): string {
+async function locateShellcheck(): Promise<string> {
   const root = dirname(createRequire(import.meta.url).resolve("shellcheck/package.json"));
   const binary = join(root, "bin", "shellcheck");
-  if (!existsSync(binary)) spawnSync("pnpm", ["exec", "shellcheck", "--version"], { stdio: "ignore" });
   if (existsSync(binary)) return binary;
-  if (spawnSync("shellcheck", ["--version"]).status === 0) return "shellcheck";
-  throw new Error("ShellCheck is missing. Install it, or run `pnpm exec shellcheck --version` while online");
+  try {
+    const { buildURL, download } = await import("shellcheck");
+    await download({ destination: binary, url: await buildURL({ release: SHELLCHECK_RELEASE }) });
+    return binary;
+  } catch (cause) {
+    // Not the wrapper, which pnpm puts in PATH and which would only try to download again.
+    const installed = pathOf("shellcheck", (folder) => !folder.includes("node_modules"));
+    if (installed) return installed;
+    throw new Error("ShellCheck is missing and could not be downloaded. Install it, or try again while online", { cause });
+  }
 }
 
-let shellcheck: string | undefined;
-export const findShellcheck = (): string => (shellcheck ??= locateShellcheck());
+let shellcheck: Promise<string> | undefined;
+export const findShellcheck = (): Promise<string> => (shellcheck ??= locateShellcheck());
 
 /** Where a program is, also when the shell has a built-in of the same name. */
-function pathOf(name: string): string | undefined {
-  return [...(process.env.PATH ?? "").split(delimiter), "/usr/bin", "/bin"].map((folder) => join(folder, name)).find((path) => existsSync(path));
+function pathOf(name: string, where: (folder: string) => boolean = () => true): string | undefined {
+  const folders = [...(process.env.PATH ?? "").split(delimiter), "/usr/bin", "/bin"].filter(where);
+  return folders.map((folder) => join(folder, name)).find((path) => existsSync(path));
 }
 
 export interface Shell {
