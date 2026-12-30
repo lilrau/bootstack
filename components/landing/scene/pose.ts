@@ -152,7 +152,7 @@ export interface Block {
 }
 
 /** The things on the floor are pieces of a case, and this is how deep it is. */
-const FOOT = -0.95;
+export const FOOT = -0.95;
 const cornersOf = ({ left, right, far, near, height }: Block) => [left, right].flatMap((x) => [far, near].flatMap((z) => [FOOT, height].map((y) => new Vector3(x, y, z))));
 
 /** The lower edge of something above, or the upper edge of something below. */

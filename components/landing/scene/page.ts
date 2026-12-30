@@ -59,7 +59,9 @@ export function followPage(scene: KeyboardScene, hero: HTMLElement, onTravel: (p
   const touch = (event: Event) => scene.press(how[event.type as keyof typeof how]);
   for (const type of Object.keys(how)) enter?.addEventListener(type, touch);
   // It is painted by the scene, so the browser would not know where to scroll for it.
-  const show = () => document.getElementById("enter")?.scrollIntoView({ behavior: "instant" });
+  const show = () => {
+    if (!enter?.hasAttribute("data-here")) document.getElementById("enter")?.scrollIntoView({ behavior: "instant" });
+  };
   enter?.addEventListener("focusin", show);
   return () => {
     sizes.disconnect();

@@ -19,6 +19,7 @@ export interface Tale {
   apps: readonly number[];
   /** What the Enter key says. */
   enter: string;
+  distro: string;
 }
 
 /** The part of the window that each step leaves free: plan, script, ready and enter. */
@@ -242,6 +243,15 @@ export function createTale({ scene, light, fonts, colors, widthOf }: TaleOptions
       cap.add(legend.mesh);
       group.add(cap);
       Object.assign(enter, onDeck(deck.enter), { width: deck.enter.width, mesh: cap, words: legend });
+    },
+    /** What the camera sees at each step, for what stands around it. */
+    stands() {
+      if (!sizes) return null;
+      const { columns, rows } = sizes;
+      const deck: Block = { left: -columns / 2 - 0.4, right: columns / 2 + 0.4, far: deckAt - rows / 2 - 0.8, near: deckAt + rows / 2 + 0.4, height: KEY_HEIGHT };
+      const on = (step: "name" | "command") => rails.map((rail): Block => ({ ...rail[step], height: KEY_HEIGHT }));
+      // On the space bar, next to Enter.
+      return { plan: on("name"), script: on("command"), deck, perch: { x: enter.x - enter.width / 2 - 0.8, z: enter.z } };
     },
     /** From where things go to their new places. */
     depart() {

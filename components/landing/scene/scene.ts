@@ -24,7 +24,9 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { KeyboardLayout } from "../keyboard/layout";
 import { KEY_HEIGHT, keyGeometry } from "./key-shape";
 import { drawLegends, LOGO, WORD } from "./legends";
-import { between, FIELD_OF_VIEW, lowest, mixShots, placeOf, placeShot, projectBy, slideLimits, under, type Pose, type Shot } from "./pose";
+import { between, type Block, FIELD_OF_VIEW, lowest, mixShots, placeOf, placeShot, projectBy, slideLimits, under, type Pose, type Shot } from "./pose";
+import { createDecor } from "./decor";
+import { blockAt, type Bulk, findSpot, type Spot, type View } from "./spots";
 import { createTale, type Frames, smooth, type Tale } from "./tale";
 
 /*
@@ -52,6 +54,8 @@ export interface SceneOptions {
   colors: { case: string; ink: string; plain: readonly [cap: string, legend: string]; enter: readonly [cap: string, legend: string] };
   /** Fewer triangles, a smaller texture and simpler shadows. */
   light: boolean;
+  /** With small things on the floor around the keyboards. */
+  decorated: boolean;
   onLost: () => void;
 }
 
@@ -95,11 +99,13 @@ const sameLook = (one: Look | null, other: Look | null) => one === other || (!!o
 /** Seconds from one key to the next when many change, and what all of them may take. */
 const APART = 0.03;
 const ALTOGETHER = 0.8;
+/** Steps of the story in a second. */
+const FASTEST = 2.2;
 
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
-export async function createScene({ canvas, apps, layout, categories, fontFamily, codeFamily, colors, light, onLost }: SceneOptions) {
+export async function createScene({ canvas, apps, layout, categories, fontFamily, codeFamily, colors, light, decorated, onLost }: SceneOptions) {
   // Most plain keys say nothing, and the empty word is for them.
   const words = [...new Set(["", ...layout.plain.map((key) => key.legend), ...categories])];
   const [legends] = await Promise.all([drawLegends(apps, words, fontFamily, light ? 2048 : 4096), document.fonts.load(`condensed 600 48px ${codeFamily}`)]);
@@ -254,6 +260,10 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
 
   /* The story on the way down the page. */
   const tale = createTale({ scene, light, fonts: { text: fontFamily, code: codeFamily }, colors, widthOf: (app) => layout.apps[app]?.width ?? 1 });
+  // Near the left end of the space bar, where nothing covers it.
+  const space = layout.plain.reduce((widest, key) => (key.width > widest.width ? key : widest));
+  const [spaceX, spaceZ] = centerOf({ ...space, width: 3 });
+  const decor = decorated ? createDecor({ scene, keyboard: layout, start: { x: spaceX, z: spaceZ }, colors, font: fontFamily }) : null;
   let next: Tale | null = null;
   let frames: Frames | null = null;
   let shots: Shot[] = [];
@@ -277,15 +287,49 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
         fromShot = shot();
         for (const state of states) state.from = { x: state.x, z: state.z, over: state.over };
         tale.depart();
+        decor?.depart();
       }
       tale.tell(next, frames, size);
       reframed = false;
       if (under || tale.known === null) settled = under ? 0 : 1;
-      if (!under) tale.depart();
+      if (!under) {
+        tale.depart();
+        decor?.depart();
+      }
       shots = [];
     }
-    if (shots.length === 0) shots = tale.shots(frames, size);
+    if (shots.length === 0) {
+      shots = tale.shots(frames, size);
+      furnish(frames);
+    }
     stale = true;
+  };
+
+  /** Finds room for the small things around the rails and the small keyboard. */
+  const furnish = (places: Frames) => {
+    const stands = tale.stands();
+    const [atPlan, atScript, atReady, atEnter] = shots;
+    if (!decor || !stands || !atPlan || !atScript || !atReady || !atEnter) return;
+    const { bulks } = decor;
+    const plan: View = { shot: atPlan, frame: places[0], blocks: stands.plan };
+    const script: View = { shot: atScript, frame: places[1], blocks: stands.script };
+    const ready: View = { shot: atReady, frame: places[2], blocks: [stands.deck] };
+    const enter: View = { shot: atEnter, frame: places[3], blocks: [stands.deck] };
+    const besides = (view: View, ...more: (Block | null)[]): View => ({ ...view, blocks: [...view.blocks, ...more.filter((block) => block !== null)] });
+    const taken = (spot: Spot | null, bulk: Bulk) => spot && blockAt(spot, bulk);
+    const cup = findSpot(bulks.cup, [plan, script], { x: 0.84, y: 0.3 }, size);
+    const cupBlock = taken(cup, bulks.cup);
+    const keys = findSpot(bulks.keys, [besides(plan, cupBlock), besides(script, cupBlock)], { x: 0.56, y: 0.86 }, size);
+    const keysBlock = taken(keys, bulks.keys);
+    decor.arrange({
+      cup,
+      keys,
+      penguin: [findSpot(bulks.penguin, [besides(plan, cupBlock, keysBlock)], { x: 0.74, y: 0.66 }, size), findSpot(bulks.penguin, [besides(script, cupBlock, keysBlock)], { x: 0.8, y: 0.62 }, size)],
+      stick: findSpot(bulks.stick, [ready, enter], { x: 0.16, y: 0.8 }, size),
+      rails: [stands.plan, stands.script],
+      deck: stands.deck,
+      perch: stands.perch,
+    });
   };
 
   const shown = (): Pose => {
@@ -349,7 +393,10 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     stale = false;
     if (told !== wanted) {
       // A little behind the page, which takes the edges off the steps of a wheel.
-      told = Math.abs(wanted - told) < 0.0005 ? wanted : told + (wanted - told) * (1 - Math.exp(-step * 13));
+      const off = wanted - told;
+      // Keys like Page Down jump. The story still plays, and only a jump over several steps goes faster.
+      const most = FASTEST * Math.max(1, Math.abs(off)) * step;
+      told = Math.abs(off) < 0.0005 ? wanted : told + Math.max(-most, Math.min(most, off * (1 - Math.exp(-step * 13))));
       moved = busy = true;
     }
     if (told > 0 && tale.known !== next) prepare();
@@ -358,6 +405,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       moved = busy = true;
     }
     if (tale.spring(step)) moved = busy = true;
+    if (decor?.paint(step)) busy = true;
     let colored = false;
     for (const [index, state] of states.entries()) {
       if (state.next) {
@@ -429,6 +477,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     }
     for (const { mesh } of meshes) mesh.instanceMatrix.needsUpdate = true;
     tale.place(told, going);
+    decor?.place(told, going, tale.enter.y);
   };
 
   /** Where a point of the keyboard is on the canvas, in CSS pixels. */
@@ -486,6 +535,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     /** What the story is about. */
     tell(story: Tale) {
       next = story;
+      decor?.label(story.distro);
       invalidate();
     },
     /** What each step leaves free of the window. */
@@ -493,6 +543,11 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       frames = places;
       reframed = true;
       if (told > 0) prepare();
+      invalidate();
+    },
+    /** The floor belongs to the page. What stands on it has its color. */
+    tint(color: string) {
+      decor?.tint(color);
       invalidate();
     },
     /** To a point of the story, from 0 on the first screen to 4 at Enter. */
@@ -511,11 +566,12 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       tale.enter.goal = how === "off" ? 0 : how === "over" ? POINTED : PRESSED;
       invalidate();
     },
-    /** Where the top of Enter is, once the story gets there. */
+    /** Where Enter is, as soon as the small keyboard is closed. */
     enterSpot() {
-      if (told < 3.4 || !tale.enter.mesh) return null;
-      const { x, z, width, y } = tale.enter;
-      const top = KEY_HEIGHT + y;
+      if (told < 2.96 || !tale.enter.mesh) return null;
+      const { x, z, width } = tale.enter;
+      // All that it takes up when it moves. A place that moves along would slip away from a pointer at its edge.
+      const top = KEY_HEIGHT + POINTED;
       const [left, right, far, near] = [project(x - width / 2, top, z), project(x + width / 2, top, z), project(x, top, z - 0.45), project(x, 0, z + 0.45)];
       return {
         x: (left.x + right.x) / 2,
@@ -577,7 +633,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
         const state = states[index];
         if (!state) continue;
         const { x: middle, z } = state;
-        const bottom = state.y + state.over;
+        // Where it stands when nobody points at it, or it would slip away from a pointer at its edge.
+        const bottom = (state.look?.picked && told < 0.03 ? PICKED : 0) + state.over;
         // Halfway between the foot of a key and its narrower top.
         box.min.set(middle - key.width / 2 + 0.09, bottom, z - 0.44);
         box.max.set(middle + key.width / 2 - 0.09, bottom + KEY_HEIGHT, z + 0.4);
@@ -625,6 +682,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       cancelAnimationFrame(frame);
       canvas.removeEventListener("webglcontextlost", lost);
       tale.dispose();
+      decor?.dispose();
       scene.traverse((object) => {
         if (!(object instanceof Mesh)) return;
         object.geometry.dispose();

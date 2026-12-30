@@ -23,6 +23,7 @@ export function useTale(): Tale {
       })),
       apps: placesOf(apps),
       enter: (picked.length > 0 ? copy.carry(picked.length) : copy.open).join(" "),
+      distro: distro.name,
     };
   }, [all, apps, copy, distro, picked]);
 }

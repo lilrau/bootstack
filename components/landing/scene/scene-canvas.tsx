@@ -70,6 +70,8 @@ function readColors(element: HTMLElement) {
   return { ...plain, sources };
 }
 
+const floorColor = (element: HTMLElement) => getComputedStyle(element).getPropertyValue("--scene").trim();
+
 export function SceneCanvas({ ref, apps, categories, down, story, pointed, onReady, onPoint, onPress, onFrame }: SceneCanvasProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<KeyboardScene | null>(null);
@@ -164,6 +166,7 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
         codeFamily: getComputedStyle(document.documentElement).getPropertyValue("--font-martian-mono").split(",")[0] || "monospace",
         colors: { case: set.case, ink: set.ink, plain: set.plain, enter: set.enter },
         light: !large,
+        decorated: staged,
         onLost: () => setFailed(true),
       });
       if (over) return made.dispose();
@@ -197,6 +200,7 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
       pan.current = 0;
       built.pan(0, true);
       built.tell(tellStory());
+      built.tint(floorColor(element));
       if (staged) cleanups.push(followPage(built, hero, travel));
       // One frame exactly over the flat keyboard, then it tilts.
       requestAnimationFrame(() => {
@@ -234,7 +238,11 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
   }, [mode, failed]);
 
   useEffect(() => scene.current?.look(looks()), [apps, categories, down, story, away, ready]);
-  useEffect(() => scene.current?.tell(story), [story]);
+  useEffect(() => {
+    scene.current?.tell(story);
+    // Another distro is another floor.
+    if (canvas.current) scene.current?.tint(floorColor(canvas.current));
+  }, [story]);
   useEffect(() => scene.current?.point(pointed), [pointed]);
 
   const limits = () => scene.current?.limits() ?? { least: 0, most: 0 };

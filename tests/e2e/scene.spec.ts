@@ -3,7 +3,8 @@ import { app, expect, test } from "./fixtures";
 
 // Small and one at a time, because without a graphics card each of these keeps all processor cores busy.
 test.use({ viewport: { width: 700, height: 600 } });
-test.describe.configure({ mode: "default" });
+// That also makes them slow when the machine has other work.
+test.describe.configure({ mode: "default", timeout: 120_000 });
 
 const canvas = (page: Page) => page.locator(".scene-canvas");
 const option = (page: Page, name: string) => page.getByRole("option", { name: new RegExp(`^${name},`) });
@@ -158,6 +159,26 @@ test("the 3D keyboard tells the story down to the Enter key, which opens the bui
   await page.mouse.click(enter.x + enter.width / 2, enter.y + enter.height / 2);
   await expect(page).toHaveURL(/dashboard/);
   await expect(app(page, "git")).toBeChecked();
+});
+
+test("Enter works as soon as the small keyboard is closed, and stays under a pointer at its edge", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 640 });
+  await allowSoftware(page);
+  await page.goto("/");
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+  await page.getByRole("navigation", { name: "Steps" }).getByRole("link", { name: "Ready" }).click();
+  const key = page.locator(".enter-key");
+  await expect(key).toHaveAttribute("data-here", "", { timeout: 20_000 });
+  await settle(page);
+  const before = await key.boundingBox();
+  if (!before) throw new Error("Enter is not on screen");
+  const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
+  await page.mouse.move(x, y);
+  await settle(page);
+  // The key rises to the pointer. If the link rose too, it would slip away from a pointer at its edge.
+  expect(await key.boundingBox()).toEqual(before);
+  await page.mouse.click(x, y);
+  await expect(page).toHaveURL(/dashboard/);
 });
 
 test("the scene ends with the story", async ({ page }) => {
