@@ -1,22 +1,4 @@
-import {
-  applyImport,
-  CATALOG,
-  CATEGORIES,
-  createPlan,
-  createProfile,
-  defaultImportChoice,
-  DISTRO_LIST,
-  importPackages,
-  parsePackageText,
-  resolveApp,
-  SOURCE_TYPES,
-  packageText,
-  SOURCE_PLACES,
-  sourceName,
-  sourceTag,
-  type DistroId,
-  type SourceType,
-} from "@bootstack/core";
+import { CATALOG, CATEGORIES, createPlan, createProfile, DISTRO_LIST, packageText, resolveApp, SOURCE_TYPES, sourceName, sourceTag, type DistroId, type Resolution, type SourceType } from "@bootstack/core";
 
 /*
  * Everything the landing page shows is computed here from the catalog and the
@@ -27,7 +9,7 @@ import {
 export interface WallApp {
   id: string;
   name: string;
-  /** One letter per distro, in the order of `Wall.distros`: `LETTERS` here, `SOURCE_OF` in the hero. */
+  /** One letter per distro, in the order of `Wall.distros`: `letterOf` here, `SOURCES` in the browser. */
   sources: string;
   /** Package names per distro. One entry when they are the same everywhere. */
   packages: string[];
@@ -38,6 +20,8 @@ export interface WallDistro {
   name: string;
   /** Sources in use, with how many apps come from each. */
   counts: { source: SourceType; label: string; tag: string; count: number }[];
+  /** How the command that installs an app starts, by the letter of its source. */
+  commands: Record<string, string>;
 }
 
 export interface Wall {
@@ -46,7 +30,39 @@ export interface Wall {
 }
 
 const LETTERS: Record<SourceType, string> = { native: "n", vendor: "v", flatpak: "f", aur: "a", snap: "s", script: "x" };
+/** Official scripts come in two kinds, because some of them do not run without bash. */
+const BASH = "b";
 export const NOWHERE = "-";
+
+const letterOf = ({ source, installer }: Resolution): string => (installer?.shell === "bash" ? BASH : LETTERS[source]);
+
+/** What a person would type: without the options that only keep the script from asking. */
+export function shorten(command: string): string {
+  const words = command.split(" ");
+  return words
+    .filter((word, index) => word !== "env" && !/^[A-Z_]+=/.test(word) && words[index - 1] !== "-o")
+    // pacman spells what it does as an option, in upper case.
+    .filter((word) => !word.startsWith("-") || /^-[A-Z]$/.test(word))
+    .join(" ");
+}
+
+/** The start of the real commands, up to the first package, from a plan with the whole catalog. */
+function commandsOf(distro: DistroId): Record<string, string> {
+  const plan = createPlan(createProfile({ distro, apps: CATALOG.map(({ id }) => ({ id })) }));
+  const commands: Record<string, string> = {};
+  for (const { key, id, resolution } of plan.items) {
+    if (!resolution || commands[letterOf(resolution)] !== undefined) continue;
+    // The last task of a stage is the one that installs. Those before it set things up.
+    const task = plan.stages.find((stage) => stage.id === resolution.source)?.tasks.findLast((entry) => entry.items.includes(key));
+    const action = task?.actions.at(-1);
+    const names = resolution.source === "script" ? [`${id}.sh`] : plan.items.flatMap((item) => (item.resolution?.source === resolution.source ? item.resolution.packages : []));
+    const words = action?.type === "run" ? action.command.split(" ") : [];
+    const end = words.findIndex((word) => names.includes(word));
+    if (end < 1) throw new Error(`No command installs ${id} on ${distro}`);
+    commands[letterOf(resolution)] = shorten(words.slice(0, end).join(" "));
+  }
+  return commands;
+}
 
 function resolveAll(distro: DistroId) {
   const { preferences } = createProfile({ distro });
@@ -67,6 +83,7 @@ export function wall(): Wall {
           tag: sourceTag(source, distro.id),
           count: used.filter((resolution) => resolution?.source === source).length,
         })).filter(({ count }) => count > 0),
+        commands: commandsOf(distro.id),
       };
     }),
     categories: CATEGORIES.map((category) => ({
@@ -78,67 +95,10 @@ export function wall(): Wall {
         return {
           id: app.id,
           name: app.name,
-          sources: found.map((resolution) => (resolution ? LETTERS[resolution.source] : NOWHERE)).join(""),
+          sources: found.map((resolution) => (resolution ? letterOf(resolution) : NOWHERE)).join(""),
           packages: new Set(packages).size === 1 ? packages.slice(0, 1) : packages,
         };
       }),
     })),
   };
-}
-
-/** What `pacman -Qe` prints on a developer's Arch laptop. */
-export const OLD_MACHINE = `base 3-2
-docker 1:29.3.0-1
-fd 10.3.0-1
-firefox 149.0-1
-github-cli 2.88.0-1
-linux 6.19.6.arch1-1
-neovim 0.12.1-2
-nodejs 26.1.0-1
-python 3.14.3-1
-steam 1.0.0.85-1
-visual-studio-code-bin 1.111.0-1
-yay 12.5.7-1`;
-
-/** The same list, moved to Fedora by the importer the builder and the CLI use. */
-export function migration() {
-  const target = "fedora";
-  const profile = createProfile({ distro: target });
-  const { lists, unknown } = parsePackageText(OLD_MACHINE, target);
-  const result = importPackages(lists, unknown, profile);
-  const plan = createPlan(applyImport(profile, result, defaultImportChoice(result)));
-  return {
-    from: "Arch Linux",
-    to: plan.items.length,
-    system: result.system,
-    apps: result.apps.flatMap((app) =>
-      app.becomes
-        ? [
-            {
-              id: app.id,
-              name: app.name,
-              before: app.packages.join(" "),
-              after: app.becomes.source === "script" ? SOURCE_PLACES.script : app.becomes.packages.join(" "),
-              source: app.becomes.source,
-              tag: sourceTag(app.becomes.source, target),
-            },
-          ]
-        : [],
-    ),
-  };
-}
-
-/** The stages of a real plan, with the commands of each. */
-export function samplePlan() {
-  const plan = createPlan(
-    createProfile({
-      distro: "fedora",
-      apps: ["git", "docker", "vscode", "zsh", "steam", "spotify", "starship"].map((id) => ({ id })),
-      steps: [
-        { type: "shell", shell: "zsh" },
-        { type: "dotfiles", repo: "https://github.com/you/dotfiles", method: "stow" },
-      ],
-    }),
-  );
-  return plan;
 }

@@ -6,7 +6,7 @@ import { COPY, type Copy, type Locale } from "@/lib/copy";
 import type { Wall, WallApp, WallDistro } from "@/lib/landing";
 import { builderLink, FIRST_DISTRO, useWallChoice } from "@/lib/wall-choice";
 
-const LETTERS: Record<string, SourceType> = { n: "native", v: "vendor", f: "flatpak", a: "aur", s: "snap", x: "script" };
+const SOURCES: Record<string, SourceType> = { n: "native", v: "vendor", f: "flatpak", a: "aur", s: "snap", x: "script", b: "script" };
 
 /** An app of the catalog, as the chosen distro gets it. */
 export interface LandingApp {
@@ -16,6 +16,8 @@ export interface LandingApp {
   source: SourceType | null;
   /** What gets installed. */
   packages: string;
+  /** How the command that installs it starts. */
+  command: string;
 }
 
 const LandingContext = createContext<{ locale: Locale; wall: Wall } | null>(null);
@@ -74,7 +76,10 @@ export function useLanding(): Landing {
       wall.distros.findIndex((entry) => entry.id === (choice.distro ?? FIRST_DISTRO)),
     );
     const distro = wall.distros[index] as WallDistro;
-    const as = (app: WallApp): LandingApp => ({ id: app.id, name: app.name, source: LETTERS[app.sources[index] ?? ""] ?? null, packages: app.packages[index] ?? app.packages[0] ?? "" });
+    const as = ({ id, name, sources, packages }: WallApp): LandingApp => {
+      const letter = sources[index] ?? "";
+      return { id, name, source: SOURCES[letter] ?? null, packages: packages[index] ?? packages[0] ?? "", command: distro.commands[letter] ?? "" };
+    };
     const apps = wall.categories.flatMap((category) => category.apps).map(as);
     const byId = new Map(apps.map((app) => [app.id, app]));
     // An app that this distro lacks stays chosen, and is back with the next distro that has it.

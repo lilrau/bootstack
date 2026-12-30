@@ -258,6 +258,24 @@ test("a link preview describes the page it leads to", async ({ page }) => {
   }
 });
 
+test("the story shows the apps by source, behind the commands of the distro", async ({ page }) => {
+  await page.goto("/");
+  const plan = page.locator("#plan");
+  const script = page.locator("#script");
+  // Until somebody chooses, it is about the example, and says so.
+  await expect(plan.getByRole("heading", { level: 3 })).toHaveText(["Ubuntu repositories", "Vendor repository", "Flathub", "Official script"]);
+  await expect(plan.getByText("These are examples.")).toBeVisible();
+  await key(page, "Git").click();
+  await key(page, "GIMP").click();
+  await expect(plan.getByText("These are examples.")).toBeHidden();
+  await expect(plan.getByRole("heading", { level: 3 })).toHaveText(["Ubuntu repositories"]);
+  await expect(script.locator("code")).toHaveText(["sudo apt-get install"]);
+  await distros(page).getByRole("button", { name: "Arch" }).click();
+  await expect(plan.getByRole("heading", { level: 3 })).toHaveText(["Arch repositories"]);
+  await expect(script.locator("code")).toHaveText(["sudo pacman -S"]);
+  await expect(script.getByText("GIMP")).toHaveCount(1);
+});
+
 test("the other buttons of the landing page do something", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");

@@ -16,6 +16,8 @@ export function Hero() {
   const name = chosen ? system[distro.id] : "Linux";
   return (
     <section className="hero">
+      {/* Links to the old section about lists still find something: the way to it is here. */}
+      <span id="import" className="absolute top-0" />
       {/* What has `data-clear` is never covered by the 3D keyboard. */}
       <div className="hero-copy grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-5 px-gutter pt-2 sm:pt-5 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-y-7">
         <h1 className="hero-title" style={{ "--title-width": titleWidth } as CSSProperties}>

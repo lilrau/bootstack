@@ -1,6 +1,6 @@
-import { CATALOG, DISTRO_LIST } from "@bootstack/core";
+import { CATALOG, createPlan, createProfile, DISTRO_LIST } from "@bootstack/core";
 import { describe, expect, it } from "vitest";
-import { migration, NOWHERE, samplePlan, wall } from "../../lib/landing";
+import { NOWHERE, wall } from "../../lib/landing";
 
 describe("what the landing page shows", () => {
   const { categories, distros } = wall();
@@ -21,15 +21,35 @@ describe("what the landing page shows", () => {
     }
   });
 
-  it("moves the example machine without losing an app", () => {
-    const { apps: moved, system, to } = migration();
-    expect(moved.find((app) => app.id === "fd")).toMatchObject({ before: "fd", after: "fd-find" });
-    expect(moved.find((app) => app.id === "docker")).toMatchObject({ before: "docker" });
-    expect(to).toBe(moved.length);
-    expect(system).toEqual(["base", "linux", "yay"]);
-  });
-
-  it("shows a plan with all its kinds of stages", () => {
-    expect(samplePlan().stages.map((stage) => stage.id)).toEqual(["machine", "repositories", "native", "vendor", "flatpak", "script", "setup"]);
+  // The page shows short commands. They have to be the start of what the script really runs.
+  describe.each(DISTRO_LIST.map(({ id }, index) => [id, index] as const))("the commands on %s", (distro, index) => {
+    it.each([
+      ["the whole catalog", CATALOG.map(({ id }) => id)],
+      ["the example", ["firefox", "git", "docker", "vscode", "nodejs", "spotify", "discord", "steam", "starship"]],
+      ["two apps", ["git", "nvm"]],
+    ])("are those of a real plan with %s", (_, chosen) => {
+      const plan = createPlan(createProfile({ distro, apps: chosen.map((id) => ({ id })) }));
+      let checked = 0;
+      for (const { id, key, resolution } of plan.items) {
+        if (!resolution) continue;
+        const app = apps.find((entry) => entry.id === id);
+        const short = distros[index]?.commands[app?.sources[index] ?? ""]?.split(" ") ?? [];
+        expect(short.length).toBeGreaterThan(0);
+        const name = resolution.source === "script" ? `${id}.sh` : (resolution.packages[0] ?? "");
+        const commands = plan.stages.flatMap((stage) => stage.tasks.filter((task) => stage.id === resolution.source && task.items.includes(key)).flatMap((task) => task.actions.flatMap((action) => (action.type === "run" ? [action.command.split(" ")] : []))));
+        const real = commands.find((words) => words[0] !== "curl" && words.includes(name));
+        expect(real, `${id} on ${distro}`).toBeDefined();
+        // Every word of it, in the same order, and before the name of the package.
+        let from = 0;
+        for (const word of short) {
+          const at = real?.indexOf(word, from) ?? -1;
+          expect(at, `"${word}" in "${real?.slice(0, 12).join(" ")}"`).toBeGreaterThanOrEqual(from);
+          from = at + 1;
+        }
+        expect(real?.indexOf(name)).toBeGreaterThanOrEqual(from);
+        checked += 1;
+      }
+      expect(checked).toBeGreaterThan(0);
+    });
   });
 });

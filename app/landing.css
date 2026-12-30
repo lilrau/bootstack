@@ -477,6 +477,56 @@
       var(--focus-ring);
   }
 
+  .moment {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    gap: clamp(1.75rem, 5vh, 3.5rem);
+    padding: var(--spacing-moment) var(--spacing-gutter);
+    scroll-margin-top: var(--spacing-header);
+    outline: none;
+  }
+  .moment-flat {
+    min-width: 0;
+  }
+  /* A piece of the case, as long as its keys need. */
+  .rail {
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.875rem 1.25rem 1.125rem;
+    border-radius: var(--radius-rail);
+    background: var(--rail);
+    color: var(--rail-ink);
+    box-shadow: 0 8px 0 var(--scene-shadow);
+  }
+  .rail-name {
+    margin-bottom: 0.625rem;
+    font-size: var(--text-action);
+    font-weight: 700;
+  }
+  .rail-commands {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.125rem;
+  }
+  .rail-command {
+    margin-inline: 0.25rem 0.75rem;
+    font-size: var(--text-command);
+    font-weight: 600;
+    line-height: var(--text-command--line-height);
+  }
+  .contents + .contents > .rail-command {
+    margin-left: 1.5rem;
+  }
+  .rail .keycap {
+    flex: none;
+    width: calc(var(--pitch) - 4px);
+    height: calc(var(--pitch) * 0.9 - 4px);
+    cursor: default;
+  }
+
   .dock {
     position: sticky;
     bottom: 0;

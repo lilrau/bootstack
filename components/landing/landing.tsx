@@ -9,6 +9,7 @@ import { landingFont } from "./font";
 import { Header } from "./header";
 import { Hero } from "./hero";
 import { SmoothScroll } from "./smooth-scroll";
+import { Story } from "./story/story";
 
 /** The whole page, in one language. */
 export function Landing({ locale, wall, footer, children }: { locale: Locale; wall: Wall; footer?: ReactNode; children?: ReactNode }) {
@@ -20,6 +21,7 @@ export function Landing({ locale, wall, footer, children }: { locale: Locale; wa
         <main id="content" tabIndex={-1} className="scroll-mt-(--spacing-header) outline-none">
           <div className="relative">
             <Hero />
+            <Story />
             <DistroDock />
           </div>
           {children ? <div className="bg-page font-sans text-ink">{children}</div> : null}

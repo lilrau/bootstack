@@ -65,6 +65,18 @@ const en = {
       security: "Security",
     } as Record<string, string>,
   },
+  /** What happens to the keys on the way down the page. */
+  story: {
+    example: "These are examples.",
+    choose: "Press your own keys",
+    more: (count: number) => `and ${count} more`,
+    plan: { title: "Every app from the right place", text: "BootStack knows what each one is called in your distro, and where to get it." },
+    script: {
+      title: "Your keys become one script",
+      text: "Read every line before you run it. It asks before it starts and skips what you already have.",
+      note: "Shortened here. The builder shows every command in full.",
+    },
+  },
   distro: "Your distro",
   sources: {
     native: (distro: string) => `${distro} repositories`,
@@ -121,6 +133,17 @@ const pt: Copy = {
       gaming: "Jogos",
       system: "Sistema",
       security: "Segurança",
+    },
+  },
+  story: {
+    example: "Estes são exemplos.",
+    choose: "Aperte as suas teclas",
+    more: (count) => `e mais ${count}`,
+    plan: { title: "Cada app vem do lugar certo", text: "O BootStack sabe o nome de cada um na sua distro e onde buscar." },
+    script: {
+      title: "Suas teclas viram um script",
+      text: "Leia cada linha antes de rodar. Ele pergunta antes de começar e pula o que você já tem.",
+      note: "Versão resumida. O builder mostra cada comando completo.",
     },
   },
   distro: "Sua distro",
