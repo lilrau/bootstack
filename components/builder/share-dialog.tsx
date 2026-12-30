@@ -36,7 +36,8 @@ function ShareBody({ profile }: { profile: Profile }) {
         <h3 className="text-sm font-semibold">Install it from a terminal</h3>
         <p className="mt-1 text-sm text-pretty text-faint">
           The CLI takes the link directly and adapts to the machine it runs on. It is one file for Node.js {NODE_VERSION} or newer:{" "}
-          <Link href="/#terminal" className="text-soft underline decoration-edge underline-offset-4 hover:text-ink">
+          {/* The landing page has its own font and styles, which nobody needs here. */}
+          <Link href="/#terminal" prefetch={false} className="text-soft underline decoration-edge underline-offset-4 hover:text-ink">
             how to get it
           </Link>
         </p>

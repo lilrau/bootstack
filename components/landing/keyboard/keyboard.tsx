@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { wallChoice } from "@/lib/wall-choice";
 import { useCopy, useLanding, type LandingApp } from "../context";
 import { FlatKeyboard } from "./flat-keyboard";
 import { KeyLabel, type Pointed } from "./key-label";
+import { SceneCanvas, type SceneHandle } from "../scene/scene-canvas";
 import { useExample } from "./use-example";
 
 const indexOf = (target: EventTarget): number | null => {
@@ -17,46 +18,58 @@ export function Keyboard() {
   const copy = useCopy();
   const { apps, distro, picked } = useLanding();
   const root = useRef<HTMLDivElement>(null);
-  const [pointed, setPointed] = useState<(Pointed & { index: number }) | null>(null);
+  const [pointed, setPointed] = useState<Pointed | null>(null);
   const [active, setActive] = useState(0);
   const typed = useRef({ text: "", at: 0 });
   const example = useExample(picked.length === 0);
   const down = useMemo(() => new Set(example.length > 0 ? example : picked.map((app) => app.id)), [example, picked]);
 
-  /** Puts the label over a key, wherever that key is right now. */
-  const pointAt = (index: number | null) => {
-    const app = index === null ? undefined : apps[index];
-    const box = root.current?.getBoundingClientRect();
+  const scene = useRef<SceneHandle>(null);
+  const [solid, setSolid] = useState(false);
+  const [ring, setRing] = useState(false);
+
+  /** Where the label of a key goes, wherever that key is right now. */
+  const spotOf = (index: number): Pointed | null => {
+    const app = apps[index];
     const key = root.current?.querySelector(`[data-app="${index}"]`)?.getBoundingClientRect();
-    setPointed(index !== null && app && box && key ? { app, index, x: key.left - box.left, y: key.top - box.top } : null);
+    if (!app || !key) return null;
+    return { app, index, ...(scene.current?.locate(index) ?? { x: key.left, y: key.top, width: key.width }) };
   };
-  const point = (event: PointerEvent | FocusEvent | MouseEvent) => pointAt(indexOf(event.target));
-  const follow = () => {
-    if (pointed) pointAt(pointed.index);
+  const pointAt = (index: number | null) => setPointed((before) => settled(before, index === null ? null : spotOf(index)));
+  // Asks for the latest key, because a frame of the scene can come between a new key and its render.
+  const follow = () => setPointed((before) => settled(before, before && spotOf(before.index)));
+
+  const onFocus = (event: FocusEvent) => {
+    const index = indexOf(event.target);
+    if (index === null) return;
+    setRing(event.target.matches(":focus-visible"));
+    scene.current?.reveal(index);
+    pointAt(index);
   };
 
   // A finger is gone as soon as it lifts, and also passes over keys to scroll. Only its tap counts.
   const hover = (event: PointerEvent) => {
-    if (event.pointerType === "touch") return;
-    if (event.type === "pointerleave") setPointed(null);
-    else point(event);
+    if (event.pointerType === "touch" || event.target instanceof HTMLCanvasElement) return;
+    pointAt(event.type === "pointerleave" ? null : indexOf(event.target));
   };
 
   const press = (app: LandingApp | undefined) => {
     if (app?.source) wallChoice.toggle(app.id);
   };
 
-  const onClick = (event: MouseEvent) => {
-    point(event);
-    const index = indexOf(event.target);
-    if (index === null) return;
+  const choose = (index: number) => {
     setActive(index);
+    pointAt(index);
     press(apps[index]);
+  };
+  const onClick = (event: MouseEvent) => {
+    const index = indexOf(event.target);
+    if (index !== null) choose(index);
   };
 
   const focusKey = (index: number) => {
     setActive(index);
-    root.current?.querySelector<HTMLElement>(`[data-app="${index}"]`)?.focus();
+    root.current?.querySelector<HTMLElement>(`[data-app="${index}"]`)?.focus({ preventScroll: solid });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -81,21 +94,45 @@ export function Keyboard() {
     focusKey(next);
   };
 
+  const followed = useRef(follow);
   useEffect(() => {
-    const hide = () => setPointed(null);
-    window.addEventListener("resize", hide);
-    return () => window.removeEventListener("resize", hide);
+    followed.current = follow;
+  });
+  useEffect(() => {
+    const update = () => followed.current();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, { passive: true });
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update);
+    };
   }, []);
+  // A tap somewhere else puts the label away.
+  useEffect(() => {
+    if (!pointed) return;
+    const away = (event: globalThis.PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setPointed(null);
+    };
+    window.addEventListener("pointerdown", away);
+    return () => window.removeEventListener("pointerdown", away);
+  }, [pointed]);
+  const onFrame = useCallback(() => followed.current(), []);
 
   return (
-    <div ref={root} className="keyboard-area" onPointerOver={hover} onPointerLeave={hover} onFocus={point} onBlur={() => setPointed(null)} onClick={onClick} onKeyDown={onKeyDown}>
-      <p className="keyboard-note" aria-hidden={example.length === 0} data-shown={example.length > 0 || undefined}>
+    <div ref={root} className="keyboard-area" data-solid={solid || undefined} onPointerOver={hover} onPointerLeave={hover} onFocus={onFocus} onBlur={() => setPointed(null)} onClick={onClick} onKeyDown={onKeyDown}>
+      <SceneCanvas ref={scene} apps={apps} down={down} pointed={pointed?.index ?? null} onReady={setSolid} onPoint={pointAt} onPress={choose} onFrame={onFrame} />
+      <p data-clear className="keyboard-note" aria-hidden={example.length === 0} data-shown={example.length > 0 || undefined}>
         {copy.keyboard.example}
       </p>
       <FlatKeyboard apps={apps} distro={distro.name} down={down} picked={picked} active={active} onScroll={follow} />
-      {pointed ? <KeyLabel pointed={pointed} distro={distro.name} /> : null}
+      {pointed ? <KeyLabel pointed={pointed} distro={distro.name} ring={solid && ring} /> : null}
     </div>
   );
+}
+
+/** The same object when nothing moved, so that React has nothing to do. */
+function settled(before: Pointed | null, now: Pointed | null): Pointed | null {
+  return before && now && before.app === now.app && Math.abs(before.x - now.x) + Math.abs(before.y - now.y) < 0.5 ? before : now;
 }
 
 const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}+]/gu, "");

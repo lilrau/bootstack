@@ -23,7 +23,8 @@ interface HeaderProps {
 export function Header({ distro, coverage, modifier, canUndo, canRedo, empty, onPalette, onImport, onShare }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 flex h-14 short:static shrink-0 items-center gap-2 border-b bg-page px-4 lg:px-5">
-      <Link href="/" aria-label="BootStack home" className="mr-2 rounded-[4px]">
+      {/* The landing page has its own font and styles, which nobody needs here. */}
+      <Link href="/" prefetch={false} aria-label="BootStack home" className="mr-2 rounded-[4px]">
         <Logo className="[&>span]:hidden sm:[&>span]:inline" />
       </Link>
       <button

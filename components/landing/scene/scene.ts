@@ -1,0 +1,427 @@
+import {
+  type BufferGeometry,
+  Color,
+  DirectionalLight,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Mesh,
+  MeshStandardMaterial,
+  NoToneMapping,
+  Object3D,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  PMREMGenerator,
+  Scene,
+  ShadowMaterial,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderer,
+} from "three";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import type { KeyboardLayout } from "../keyboard/layout";
+import { KEY_HEIGHT, keyGeometry } from "./key-shape";
+import { drawLegends } from "./legends";
+import { FIELD_OF_VIEW, placeOf, projectBy, slideLimits, under, type Pose } from "./pose";
+
+/*
+ * The keyboard as an object on a floor. One unit is the width of a key, and the
+ * keyboard never moves: the camera does. The camera is set up so that the plane
+ * through the middle of the keyboard is measured in CSS pixels, which is what
+ * lets the scene start exactly on top of the flat keyboard of the page.
+ */
+
+export interface KeyLook {
+  cap: string;
+  legend: string;
+  picked: boolean;
+}
+
+export interface SceneOptions {
+  canvas: HTMLCanvasElement;
+  apps: readonly { id: string; name: string }[];
+  layout: KeyboardLayout;
+  fontFamily: string;
+  colors: { case: string; plain: readonly [cap: string, legend: string] };
+  /** Fewer triangles, a smaller texture and simpler shadows. */
+  light: boolean;
+  onLost: () => void;
+}
+
+/** How far a picked key stands out, how far a pressed one goes down, and a pointed one comes up. */
+const PICKED = 0.5;
+const PRESSED = -0.3;
+const POINTED = 0.12;
+
+interface KeyState {
+  y: number;
+  speed: number;
+  /** Turns of a picked key, a little different for each. */
+  lean: number;
+  color: Color;
+  legend: Color;
+}
+
+const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+const mix = (from: number, to: number, t: number) => from + (to - from) * t;
+
+export async function createScene({ canvas, apps, layout, fontFamily, colors, light, onLost }: SceneOptions) {
+  // Most plain keys say nothing, and the empty word is for them.
+  const words = [...new Set(["", ...layout.plain.map((key) => key.legend)])];
+  const legends = await drawLegends(apps, words, fontFamily, light ? 2048 : 4096);
+
+  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.outputColorSpace = SRGBColorSpace;
+  renderer.toneMapping = NoToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setClearAlpha(0);
+
+  const scene = new Scene();
+  const environment = new PMREMGenerator(renderer);
+  scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.42;
+  environment.dispose();
+
+  const sun = new DirectionalLight("#ffffff", 2.1);
+  sun.position.set(-11, 19, -7);
+  sun.castShadow = true;
+  sun.shadow.mapSize.setScalar(light ? 2048 : 4096);
+  const reach = layout.columns / 2 + 4;
+  Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach * 0.7, bottom: -reach * 0.7, near: 1, far: 60 });
+  sun.shadow.radius = 4;
+  sun.shadow.normalBias = 0.02;
+  scene.add(sun);
+
+  const floor = new Mesh(new PlaneGeometry(240, 240), new ShadowMaterial({ opacity: 0.34 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.95;
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const body = new Mesh(new RoundedBoxGeometry(layout.columns + 0.75, 0.95, layout.rows + 0.75, 6, 0.3), new MeshStandardMaterial({ color: colors.case, roughness: 0.85 }));
+  body.position.y = -0.47;
+  /** Room behind the far row, so that a key that stands out has the case behind it and never the floor. */
+  const setRim = (tilt: number) => {
+    const depth = layout.rows + 0.75;
+    const rim = Math.max(0, 1.1 * Math.tan((tilt * Math.PI) / 180) - 0.3);
+    body.scale.z = (depth + rim) / depth;
+    body.position.z = -rim / 2;
+  };
+  body.castShadow = body.receiveShadow = true;
+  scene.add(body);
+
+  const centerOf = ({ column, row, width }: { column: number; row: number; width: number }) => [column + width / 2 - layout.columns / 2, row + 0.5 - layout.rows / 2] as const;
+  const dummy = new Object3D();
+
+  /* The plastic of all keys, with a legend printed on top. */
+  const cap = new MeshStandardMaterial({ roughness: 0.7 });
+  cap.onBeforeCompile = (shader) => {
+    shader.uniforms.legends = { value: legends.texture };
+    shader.uniforms.side = { value: legends.side };
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute vec3 legendColor;\nattribute float cell;\nvarying vec3 vLegendColor;\nvarying float vCell;\nvarying vec3 vPlace;\nvarying float vUp;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLegendColor = legendColor;\nvCell = cell;\nvPlace = position;\nvUp = normal.y;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform sampler2D legends;\nuniform float side;\nvarying vec3 vLegendColor;\nvarying float vCell;\nvarying vec3 vPlace;\nvarying float vUp;")
+      .replace(
+        "#include <color_fragment>",
+        /* glsl */ `#include <color_fragment>
+        vec2 spot = vec2(vPlace.x, vPlace.z + 0.03) / 0.6 + 0.5;
+        // Measured before the edge of the legend cuts it off, or a line would show there.
+        // A little less than it is, because legends are read at an angle.
+        vec2 alongX = dFdx(spot) * 0.6 / side;
+        vec2 alongY = dFdy(spot) * 0.6 / side;
+        float ink = 0.0;
+        if (vUp > 0.5 && all(greaterThan(spot, vec2(0.0))) && all(lessThan(spot, vec2(1.0)))) {
+          vec2 where = (vec2(mod(vCell, side), floor(vCell / side)) + spot) / side;
+          ink = textureGrad(legends, where, alongX, alongY).r;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vLegendColor, ink);
+        }`,
+      )
+      // Ink is matte. The shine of the plastic would turn black into gray.
+      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.specularColor *= 1.0 - 0.8 * ink;\nmaterial.specularColorBlended *= 1.0 - 0.8 * ink;");
+  };
+  const legendsOf = (geometry: BufferGeometry, cells: readonly number[], colorOf: Color) => {
+    const inks = new InstancedBufferAttribute(new Float32Array(cells.flatMap(() => colorOf.toArray())), 3);
+    geometry.setAttribute("legendColor", inks);
+    geometry.setAttribute("cell", new InstancedBufferAttribute(Float32Array.from(cells), 1));
+    return inks;
+  };
+
+  /* Keys that stand for no app: one mesh per width. */
+  for (const width of new Set(layout.plain.map((key) => key.width))) {
+    const those = layout.plain.filter((key) => key.width === width);
+    const mesh = new InstancedMesh(keyGeometry(width, 4), cap, those.length);
+    legendsOf(mesh.geometry, those.map((key) => apps.length + words.indexOf(key.legend)), new Color(colors.plain[1]));
+    for (const [index, key] of those.entries()) {
+      const [x, z] = centerOf(key);
+      dummy.position.set(x, 0, z);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index, dummy.matrix);
+      mesh.setColorAt(index, new Color(colors.plain[0]));
+    }
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+
+  const keys = new InstancedMesh(keyGeometry(1, light ? 3 : 4), cap, apps.length);
+  keys.castShadow = keys.receiveShadow = true;
+  keys.frustumCulled = false;
+  const legendColors = legendsOf(keys.geometry, [...apps.keys()], new Color("#000000"));
+  scene.add(keys);
+
+  const states: KeyState[] = apps.map((_, index) => ({ y: 0, speed: 0, lean: (((index * 7919) % 101) / 50 - 1) * 0.16, color: new Color("#ffffff"), legend: new Color("#000000") }));
+  let looks: { color: Color; legend: Color; picked: boolean }[] = [];
+  let pointed: number | null = null;
+  let held: number | null = null;
+  /** How many keys the change of distro has reached. Starts past all of them. */
+  let wave = apps.length;
+
+  /* The camera. */
+  const camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 10, 20000);
+  camera.matrixAutoUpdate = false;
+  camera.matrixWorldAutoUpdate = false;
+  const size = { width: 1, height: 1 };
+  let from: Pose = { x: 0, y: 0, pitch: 40, tilt: 0, turn: 0 };
+  let to = from;
+  let progress = 1;
+  let duration = 1;
+  let pan = 0;
+  let panTarget = 0;
+
+  const shown = (): Pose => {
+    const t = ease(progress);
+    return {
+      x: mix(from.x, to.x, t),
+      y: mix(from.y, to.y, t),
+      pitch: mix(from.pitch, to.pitch, t),
+      tilt: mix(from.tilt, to.tilt, t),
+      turn: mix(from.turn, to.turn, t),
+    };
+  };
+
+  const aim = () => {
+    // Where the keyboard would be in front of a camera that never moves. The camera gets the opposite.
+    const pose = shown();
+    setRim(pose.tilt);
+    camera.matrixWorldInverse.copy(placeOf(pose, size, pan));
+    camera.matrixWorld.copy(camera.matrixWorldInverse).invert();
+  };
+
+  let frame = 0;
+  let last = 0;
+  let disposed = false;
+  let visible = true;
+
+  const draw = (now: number) => {
+    frame = 0;
+    if (disposed || !visible) return;
+    const step = Math.min(0.034, last ? (now - last) / 1000 : 0.016);
+    last = now;
+    let busy = false;
+
+    if (progress < 1) {
+      progress = Math.min(1, progress + step / duration);
+      busy = true;
+    }
+    if (Math.abs(panTarget - pan) > 0.3) {
+      pan += (panTarget - pan) * (1 - Math.exp(-step * 7));
+      busy = true;
+    } else pan = panTarget;
+
+    wave += step * 420;
+    let moved = false;
+    let colored = false;
+    for (const [index, state] of states.entries()) {
+      const look = looks[index];
+      if (!look) continue;
+      const target = held === index ? PRESSED : (look.picked ? PICKED : 0) + (pointed === index ? POINTED : 0);
+      if (Math.abs(target - state.y) > 0.001 || Math.abs(state.speed) > 0.01) {
+        state.speed += ((target - state.y) * 420 - state.speed * 24) * step;
+        state.y += state.speed * step;
+        moved = busy = true;
+      } else if (state.y !== target) {
+        state.y = target;
+        state.speed = 0;
+        moved = true;
+      }
+      const off = Math.abs(state.color.r - look.color.r) + Math.abs(state.color.g - look.color.g) + Math.abs(state.color.b - look.color.b);
+      const legendOff = Math.abs(state.legend.r - look.legend.r) + Math.abs(state.legend.g - look.legend.g);
+      if (off + legendOff > 0.004) {
+        busy = true;
+        // A change of distro runs over the keyboard from the first key to the last.
+        if (index < wave) {
+          const amount = 1 - Math.exp(-step * 14);
+          state.color.lerp(look.color, amount);
+          state.legend.lerp(look.legend, amount);
+          keys.setColorAt(index, state.color);
+          state.legend.toArray(legendColors.array, index * 3);
+          colored = true;
+        }
+      }
+    }
+    if (moved) {
+      place3d();
+      renderer.shadowMap.needsUpdate = true;
+    }
+    if (colored) {
+      if (keys.instanceColor) keys.instanceColor.needsUpdate = true;
+      legendColors.needsUpdate = true;
+    }
+    aim();
+    renderer.render(scene, camera);
+    listener?.();
+    if (busy) invalidate();
+    else last = 0;
+  };
+
+  const invalidate = () => {
+    if (!frame && !disposed && visible) frame = requestAnimationFrame(draw);
+  };
+
+  const place3d = () => {
+    for (const [index, state] of states.entries()) {
+      const key = layout.apps[index];
+      if (!key) continue;
+      const [x, z] = centerOf(key);
+      const out = Math.max(0, state.y / PICKED);
+      dummy.position.set(x, state.y, z);
+      dummy.rotation.set(state.lean * out, state.lean * 1.4 * out, -state.lean * out);
+      dummy.updateMatrix();
+      keys.setMatrixAt(index, dummy.matrix);
+    }
+    keys.instanceMatrix.needsUpdate = true;
+  };
+
+  /** Where a point of the keyboard is on the canvas, in CSS pixels. */
+  const project = (x: number, y: number, z: number) => projectBy(camera.matrixWorldInverse, size, new Vector3(x, y, z));
+
+  /** Where the line of sight through a pixel meets a height above the keyboard. */
+  const meet = (x: number, y: number, height: number) => {
+    const eye = new Vector3().setFromMatrixPosition(camera.matrixWorld);
+    const far = new Vector3((x / size.width) * 2 - 1, 1 - (y / size.height) * 2, 0.5).applyMatrix4(camera.projectionMatrixInverse).applyMatrix4(camera.matrixWorld).sub(eye);
+    const t = (height - eye.y) / far.y;
+    return { column: eye.x + far.x * t + layout.columns / 2, row: eye.z + far.z * t + layout.rows / 2 };
+  };
+
+  let listener: (() => void) | null = null;
+  const lost = (event: Event) => {
+    event.preventDefault();
+    onLost();
+  };
+  canvas.addEventListener("webglcontextlost", lost);
+  place3d();
+  renderer.shadowMap.needsUpdate = true;
+
+  return {
+    resize(width: number, height: number) {
+      size.width = width;
+      size.height = height;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(width, height, false);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      aim();
+      invalidate();
+    },
+    /** The highest pose at an angle that leaves the texts above it readable. */
+    under: (angle: Pick<Pose, "pitch" | "tilt" | "turn">, left: number, texts: readonly { x: number; y: number }[]) => under(angle, size, layout, left, texts),
+    /** Goes to a pose in some seconds, or at once. */
+    move(pose: Pose, seconds = 0) {
+      from = seconds > 0 ? shown() : pose;
+      to = pose;
+      progress = seconds > 0 ? 0 : 1;
+      duration = seconds || 1;
+      aim();
+      invalidate();
+    },
+    /** Sideways, for a keyboard that is wider than the screen. */
+    pan(target: number, now = false) {
+      panTarget = target;
+      if (now) pan = target;
+      invalidate();
+    },
+    look(next: readonly KeyLook[], now = false) {
+      const before = looks;
+      looks = next.map(({ cap: color, legend, picked }) => ({ color: new Color(color), legend: new Color(legend), picked }));
+      // A key somebody presses gets its color at once. Only many at a time make a wave.
+      if (looks.filter(({ color }, index) => !before[index]?.color.equals(color)).length > 12) wave = 0;
+      if (now) {
+        for (const [index, state] of states.entries()) {
+          const look = looks[index];
+          if (!look) continue;
+          state.color.copy(look.color);
+          state.legend.copy(look.legend);
+          keys.setColorAt(index, state.color);
+          state.legend.toArray(legendColors.array, index * 3);
+        }
+        if (keys.instanceColor) keys.instanceColor.needsUpdate = true;
+        legendColors.needsUpdate = true;
+      }
+      invalidate();
+    },
+    point(index: number | null) {
+      if (pointed === index) return;
+      pointed = index;
+      invalidate();
+    },
+    hold(index: number | null) {
+      if (held === index) return;
+      held = index;
+      invalidate();
+    },
+    /** Which key is under a pixel. Those that stand out hide what is behind them, so they come first. */
+    keyAt(x: number, y: number): number | null {
+      for (const height of [KEY_HEIGHT + PICKED, KEY_HEIGHT]) {
+        const { column, row } = meet(x, y, height);
+        const index = layout.apps.findIndex((key) => column >= key.column && column < key.column + key.width && row >= key.row && row < key.row + 1);
+        const state = states[index];
+        if (state && (height === KEY_HEIGHT || state.y > PICKED / 2)) return index;
+      }
+      return null;
+    },
+    /** The middle of the far edge of a key, where its label goes, and how wide the key looks. */
+    topOf(index: number) {
+      const key = layout.apps[index];
+      if (!key) return null;
+      const [x, z] = centerOf(key);
+      const y = KEY_HEIGHT + Math.max(0, states[index]?.y ?? 0);
+      return { ...project(x, y, z - 0.4), width: project(x + 0.5, y, z).x - project(x - 0.5, y, z).x };
+    },
+    /** Where a key is going to be from left to right, once nothing moves anymore. */
+    restOf(index: number) {
+      const key = layout.apps[index];
+      if (!key) return undefined;
+      const [x, z] = centerOf(key);
+      return projectBy(placeOf(to, size, panTarget), size, new Vector3(x, KEY_HEIGHT, z)).x;
+    },
+    /** How far it can be panned, where it is going to stand. */
+    limits: () => slideLimits(to, size, layout),
+    onFrame(next: (() => void) | null) {
+      listener = next;
+    },
+    setVisible(next: boolean) {
+      visible = next;
+      last = 0;
+      invalidate();
+    },
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(frame);
+      canvas.removeEventListener("webglcontextlost", lost);
+      scene.traverse((object) => {
+        if (!(object instanceof Mesh)) return;
+        object.geometry.dispose();
+        (object.material as MeshStandardMaterial).dispose();
+      });
+      legends.texture.dispose();
+      scene.environment?.dispose();
+      renderer.dispose();
+    },
+  };
+}
+
+export type KeyboardScene = Awaited<ReturnType<typeof createScene>>;

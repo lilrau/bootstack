@@ -1,0 +1,285 @@
+"use client";
+
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from "react";
+import type { LandingApp } from "../context";
+import { layoutKeyboard, STRIP, WIDE } from "../keyboard/layout";
+import type { Pose } from "./pose";
+import type { KeyboardScene, KeyLook } from "./scene";
+
+export interface SceneHandle {
+  /** Where the label of a key goes, in the window. Null while there is no scene. */
+  locate: (index: number) => { x: number; y: number; width: number } | null;
+  /** Brings a key into view, for whoever moves with the arrows. */
+  reveal: (index: number) => void;
+}
+
+interface SceneCanvasProps {
+  ref: Ref<SceneHandle>;
+  apps: readonly LandingApp[];
+  down: ReadonlySet<string>;
+  pointed: number | null;
+  /** From here on the scene is what people see, or no longer. */
+  onReady: (ready: boolean) => void;
+  onPoint: (index: number | null) => void;
+  onPress: (index: number) => void;
+  /** After anything moved, so that labels can follow. */
+  onFrame: () => void;
+}
+
+const LARGE = "(min-width: 1024px)";
+
+/** Not for those who asked for calm or for less data, nor for machines that would draw it without a graphics card. */
+function wanted(): boolean {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return false;
+  const context = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+  if (!context) return false;
+  // Chrome does not count its own software renderer as a caveat, and that one makes the whole page slow.
+  const details = context.getExtension("WEBGL_debug_renderer_info");
+  const renderer = String(context.getParameter(details?.UNMASKED_RENDERER_WEBGL ?? context.RENDERER));
+  context.getExtension("WEBGL_lose_context")?.loseContext();
+  return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
+}
+
+/** The colors of `landing.css`, for a place that CSS does not reach. */
+function readColors(element: HTMLElement) {
+  const probe = document.createElement("i");
+  probe.hidden = true;
+  element.append(probe);
+  const read = (name: string) => getComputedStyle(probe).getPropertyValue(name).trim();
+  const plain = { key: [read("--key"), read("--key-legend")], off: [read("--key-off"), read("--key-off-legend")], case: read("--case"), plain: [read("--key-mod"), read("--key-mod-legend")] } as const;
+  const sources = Object.fromEntries(
+    ["native", "vendor", "flatpak", "aur", "snap", "script"].map((source) => {
+      probe.dataset.key = source;
+      return [source, [read("--cap"), read("--cap-legend")] as const];
+    }),
+  );
+  probe.remove();
+  return { ...plain, sources };
+}
+
+export function SceneCanvas({ ref, apps, down, pointed, onReady, onPoint, onPress, onFrame }: SceneCanvasProps) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<KeyboardScene | null>(null);
+  const colors = useRef<ReturnType<typeof readColors> | null>(null);
+  const drag = useRef<{ x: number; pan: number; moved: boolean; index: number | null } | null>(null);
+  const pan = useRef(0);
+  /** Where the mouse rests, because the keys also move under it. Null when somebody uses the keyboard instead. */
+  const mouse = useRef<{ x: number; y: number } | null>(null);
+  const [large, setLarge] = useState<boolean | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  const looks = useEffectEvent((): KeyLook[] => {
+    const set = colors.current;
+    if (!set) return [];
+    return apps.map((app) => {
+      const picked = app.source !== null && down.has(app.id);
+      const [cap = "#fff", legend = "#000"] = picked && app.source ? (set.sources[app.source] ?? []) : app.source ? set.key : set.off;
+      return { cap, legend, picked };
+    });
+  });
+
+  const finish = useEffectEvent((done: boolean) => {
+    setReady(done);
+    onReady(done);
+  });
+  const frame = useEffectEvent(() => {
+    if (mouse.current) onPoint(scene.current?.keyAt(mouse.current.x, mouse.current.y) ?? null);
+    onFrame();
+  });
+
+  useEffect(() => {
+    const query = window.matchMedia(LARGE);
+    const update = () => setLarge(query.matches);
+    const idle = window.setTimeout(() => {
+      if (!wanted()) return;
+      update();
+      query.addEventListener("change", update);
+    }, 300);
+    return () => {
+      clearTimeout(idle);
+      query.removeEventListener("change", update);
+    };
+  }, []);
+
+  useEffect(() => {
+    const element = canvas.current;
+    if (large === null || failed || !element) return;
+    let over = false;
+    let made: KeyboardScene | null = null;
+    const cleanups: (() => void)[] = [];
+    const start = async () => {
+      const { createScene } = await import("./scene");
+      if (over) return;
+      const set = readColors(element);
+      colors.current = set;
+      made = await createScene({
+        canvas: element,
+        apps,
+        layout: layoutKeyboard(apps.length, large ? WIDE : STRIP),
+        fontFamily: getComputedStyle(element).fontFamily,
+        colors: { case: set.case, plain: set.plain },
+        light: !large,
+        onLost: () => setFailed(true),
+      });
+      if (over) return made.dispose();
+      const built = made;
+      scene.current = built;
+      const area = element.parentElement as HTMLElement;
+      const fit = (seconds: number) => {
+        const { width, height } = element.getBoundingClientRect();
+        built.resize(width, height);
+        built.move(heroPose(built, area, element, large), seconds);
+      };
+      const box = element.getBoundingClientRect();
+      built.resize(box.width, box.height);
+      built.look(looks(), true);
+      built.move(flatPose(area, element));
+      built.onFrame(frame);
+      pan.current = 0;
+      built.pan(0, true);
+      // One frame exactly over the flat keyboard, then it tilts.
+      requestAnimationFrame(() => {
+        if (over) return;
+        finish(true);
+        setTimeout(() => !over && fit(1.7), 160);
+      });
+      const resized = new ResizeObserver(() => {
+        const now = element.getBoundingClientRect();
+        if (Math.abs(now.width - box.width) < 1 && Math.abs(now.height - box.height) < 1) return;
+        fit(0);
+      });
+      resized.observe(element);
+      const seen = new IntersectionObserver(([entry]) => built.setVisible(entry?.isIntersecting ?? true));
+      seen.observe(element);
+      cleanups.push(() => resized.disconnect(), () => seen.disconnect());
+    };
+    // Whatever goes wrong here, the flat keyboard is still there.
+    start().catch((error: unknown) => {
+      console.info("The 3D keyboard stays off:", error);
+      if (!over) setFailed(true);
+    });
+    return () => {
+      over = true;
+      for (const cleanup of cleanups) cleanup();
+      finish(false);
+      scene.current = null;
+      made?.dispose();
+    };
+    // The catalog never changes; its colors do, below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [large, failed]);
+
+  useEffect(() => scene.current?.look(looks()), [apps, down, ready]);
+  useEffect(() => scene.current?.point(pointed), [pointed]);
+
+  const limits = () => scene.current?.limits() ?? { least: 0, most: 0 };
+  const panTo = (target: number) => {
+    const { least, most } = limits();
+    pan.current = Math.min(most, Math.max(least, target));
+    scene.current?.pan(pan.current);
+  };
+
+  useImperativeHandle(ref, () => ({
+    locate(index) {
+      const spot = ready ? scene.current?.topOf(index) : null;
+      const box = canvas.current?.getBoundingClientRect();
+      return spot && box ? { ...spot, x: spot.x + box.left, y: spot.y + box.top } : null;
+    },
+    reveal(index) {
+      mouse.current = null;
+      const x = scene.current?.restOf(index);
+      const width = canvas.current?.getBoundingClientRect().width ?? 0;
+      if (x === undefined || (x > width * 0.12 && x < width * 0.88)) return;
+      panTo(pan.current + width / 2 - x);
+    },
+  }));
+
+  const at = (event: PointerEvent) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    return { x: event.clientX - box.left, y: event.clientY - box.top, width: box.width };
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    const { x, y, width } = at(event);
+    const held = drag.current;
+    if (held && event.pointerType !== "mouse") {
+      if (Math.abs(event.clientX - held.x) > 8) held.moved = true;
+      if (held.moved) {
+        scene.current?.hold(null);
+        panTo(held.pan + (event.clientX - held.x) * 1.15);
+      }
+      return;
+    }
+    if (event.pointerType === "touch") return;
+    mouse.current = { x, y };
+    onPoint(scene.current?.keyAt(x, y) ?? null);
+    // The end of a long keyboard comes closer as the pointer goes there.
+    const { least, most } = limits();
+    const share = Math.max(-1, Math.min(1, ((x / width) * 2 - 1) * 1.1));
+    panTo(share > 0 ? least * share : -most * share);
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    if (event.button !== 0) return;
+    const { x, y } = at(event);
+    const index = scene.current?.keyAt(x, y) ?? null;
+    drag.current = { x: event.clientX, pan: pan.current, moved: false, index };
+    scene.current?.hold(index !== null && apps[index]?.source ? index : null);
+  };
+
+  const onPointerUp = (event: PointerEvent) => {
+    const held = drag.current;
+    drag.current = null;
+    scene.current?.hold(null);
+    if (!held || held.moved || event.type !== "pointerup") return;
+    onPoint(held.index);
+    if (held.index !== null) onPress(held.index);
+  };
+
+  return (
+    <canvas
+      ref={canvas}
+      aria-hidden
+      data-ready={ready || undefined}
+      className="scene-canvas"
+      style={{ cursor: pointed !== null ? "pointer" : undefined }}
+      onPointerMove={onPointerMove}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "touch") return;
+        mouse.current = null;
+        onPointerUp(event);
+        onPoint(null);
+      }}
+    />
+  );
+}
+
+/** Exactly over the flat keyboard. */
+function flatPose(area: HTMLElement, canvas: HTMLElement): Pose {
+  const box = canvas.getBoundingClientRect();
+  const body = area.querySelector(".keyboard-case")?.getBoundingClientRect() ?? box;
+  const [first, second] = [...area.querySelectorAll('[data-app="0"], [data-app="7"], [data-app="1"]')].map((key) => key.getBoundingClientRect());
+  const pitch = Math.max(Math.abs((second?.left ?? 0) - (first?.left ?? 0)), Math.abs((second?.top ?? 0) - (first?.top ?? 0))) || 40;
+  return { x: body.left + body.width / 2 - box.left - box.width / 2, y: body.top + body.height / 2 - box.top - box.height / 2, pitch, tilt: 0, turn: 0 };
+}
+
+/** Leaning on the desk, larger than the screen, and as high as the text leaves room for. */
+function heroPose(scene: KeyboardScene, area: HTMLElement, canvas: HTMLElement, large: boolean): Pose {
+  const box = canvas.getBoundingClientRect();
+  const space = large ? 20 : 12;
+  const texts = [...(area.parentElement?.querySelectorAll("[data-clear]") ?? [])].flatMap((text) => {
+    const { left, right, bottom } = text.getBoundingClientRect();
+    return [left, right].map((x) => ({ x: x - box.left, y: bottom - box.top + space }));
+  });
+  if (!large) {
+    // Keys for a finger, and larger ones where there is room between the text and the distros.
+    const room = window.innerHeight - 90 - (Math.max(...texts.map(({ y }) => y)) + box.top + window.scrollY);
+    return scene.under({ pitch: Math.min(92, Math.max(54, room / 8.6)), tilt: 26, turn: 0 }, 8, texts);
+  }
+  return scene.under({ pitch: Math.max(46, box.width / 25), tilt: 44, turn: -16 }, box.width * 0.05, texts);
+}

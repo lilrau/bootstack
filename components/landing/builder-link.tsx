@@ -12,7 +12,7 @@ export function BuilderLink({ compact = false, className, ...props }: Omit<Compo
   const [start, end] = picked.length > 0 ? copy.carry(picked.length) : copy.open;
   return (
     <Link {...props} href={href} className={cn("whitespace-nowrap", className)}>
-      <span className={compact ? "max-sm:sr-only" : undefined}>{start} </span>
+      <span className={compact ? "max-sm:sr-only" : undefined}>{start}&nbsp;</span>
       <span className={compact ? "max-sm:inline-block max-sm:first-letter:uppercase" : undefined}>{end}</span>
     </Link>
   );

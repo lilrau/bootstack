@@ -48,7 +48,7 @@ test("the keyboard shows where a distro gets each app, and starts a setup", asyn
   const keyboard = page.getByRole("listbox", { name: `${CATALOG.length} apps` });
   await expect(keyboard.getByRole("option")).toHaveCount(CATALOG.length);
   // Each key carries the logo of its app, or its initials.
-  await expect(keyboard.getByRole("option").filter({ has: page.locator("svg use[href^='/brand-icons.svg#'], [data-initials]") })).toHaveCount(CATALOG.length);
+  await expect(keyboard.getByRole("option").filter({ has: page.locator(".key-logo, [data-initials]") })).toHaveCount(CATALOG.length);
   await distros(page).getByRole("button", { name: "Debian" }).click();
   await expect(page.locator("[data-scene]")).toHaveAttribute("data-scene", "debian");
   await expect(key(page, "Firefox")).toHaveAccessibleName("Firefox, firefox-esr from Debian repositories");

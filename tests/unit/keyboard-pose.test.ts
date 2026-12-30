@@ -1,0 +1,61 @@
+import { Vector3 } from "three";
+import { describe, expect, it } from "vitest";
+import { KEY_HEIGHT } from "../../components/landing/scene/key-shape";
+import { placeOf, projectBy, slideLimits, under } from "../../components/landing/scene/pose";
+
+const KEYBOARD = { columns: 32, rows: 9 };
+const FAR = (KEYBOARD.rows + 0.75) / 2;
+const END = (KEYBOARD.columns + 0.75) / 2;
+
+describe("where the 3D keyboard stands", () => {
+  it("is measured in CSS pixels when it lies flat, so that it covers the flat keyboard", () => {
+    const size = { width: 1440, height: 947 };
+    const place = placeOf({ x: 30, y: 100, pitch: 41, tilt: 0, turn: 0 }, size);
+    const middle = projectBy(place, size, new Vector3(0, KEY_HEIGHT, 0));
+    const next = projectBy(place, size, new Vector3(1, KEY_HEIGHT, 1));
+    expect(middle.x).toBeCloseTo(750);
+    expect(middle.y).toBeCloseTo(573.5);
+    expect(next.x - middle.x).toBeCloseTo(41);
+    expect(next.y - middle.y).toBeCloseTo(41);
+  });
+
+  it.each([
+    [1024, 768],
+    [1440, 947],
+    [1920, 1127],
+    [2560, 1487],
+  ])("leaves the text readable at %i×%i, and wastes no space under it", (width, height) => {
+    const size = { width, height };
+    const texts = [
+      { x: width * 0.03, y: 480 },
+      { x: width * 0.24, y: 480 },
+      { x: width * 0.73, y: 365 },
+      { x: width * 0.97, y: 300 },
+    ];
+    const pose = under({ pitch: width / 25, tilt: 44, turn: -16 }, size, KEYBOARD, width * 0.05, texts);
+    const edge = (pan: number) => {
+      const place = placeOf(pose, size, pan);
+      const [from, to] = [-END, END].map((x) => projectBy(place, size, new Vector3(x, KEY_HEIGHT + 0.6, -FAR)));
+      if (!from || !to) throw new Error("No edge");
+      return { from, at: (x: number) => from.y + ((to.y - from.y) / (to.x - from.x)) * (x - from.x) };
+    };
+    const rest = edge(0);
+    expect(rest.from.x).toBeCloseTo(width * 0.05, 0);
+    const room = texts.map(({ x, y }) => rest.at(Math.max(x, rest.from.x)) - y);
+    expect(Math.min(...room)).toBeGreaterThan(-0.5);
+    expect(Math.min(...room)).toBeLessThan(0.5);
+    // Sliding goes along the edge, so the text stays free wherever the keyboard goes.
+    for (const pan of [-900, -300, 200]) for (const { x } of texts) expect(edge(pan).at(x)).toBeCloseTo(rest.at(x), 1);
+  });
+
+  it.each([390, 1024, 1440, 2560])("slides until its end is in view, at %i pixels", (width) => {
+    const size = { width, height: 900 };
+    const pose = width < 1000 ? { x: 900, y: 200, pitch: 54, tilt: 26, turn: 0 } : { x: 200, y: 200, pitch: width / 25, tilt: 44, turn: -16 };
+    const { least, most } = slideLimits(pose, size, KEYBOARD);
+    const ends = (pan: number, x: number) => [-FAR, FAR].map((z) => projectBy(placeOf(pose, size, pan), size, new Vector3(x, KEY_HEIGHT, z)).x);
+    const margin = Math.min(48, width * 0.05);
+    expect(Math.max(...ends(least, END))).toBeCloseTo(width - margin, 0);
+    if (most > 0) expect(Math.min(...ends(most, -END))).toBeCloseTo(margin, 0);
+    expect(slideLimits({ ...pose, x: 0, pitch: width / 60 }, size, KEYBOARD)).toEqual({ least: 0, most: 0 });
+  });
+});
