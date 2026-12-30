@@ -280,7 +280,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   /** Whether the shadows and keys have to be put in their places again. */
   let stale = true;
 
-  /** Only once somebody gets there. Picking keys on the first screen costs nothing. */
+  /** Takes several frames, so on the first screen it waits until nobody presses keys anymore. */
   const prepare = () => {
     if (!next || !frames) return;
     if (tale.known !== next || reframed) {
@@ -395,6 +395,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   };
 
   let frame = 0;
+  let ahead = 0;
   let last = 0;
   let disposed = false;
   let visible = true;
@@ -471,8 +472,11 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     aim();
     renderer.render(scene, camera);
     listener?.();
-    if (busy) invalidate();
-    else last = 0;
+    if (busy) return invalidate();
+    last = 0;
+    clearTimeout(ahead);
+    // Otherwise the first turn of the wheel would have to wait for it.
+    if (told === 0 && tale.known !== next) ahead = window.setTimeout(() => !frame && !disposed && told === 0 && prepare(), 500);
   };
 
   const invalidate = () => {
@@ -733,6 +737,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     dispose() {
       disposed = true;
       cancelAnimationFrame(frame);
+      clearTimeout(ahead);
       canvas.removeEventListener("webglcontextlost", lost);
       tale.dispose();
       decor?.dispose();
