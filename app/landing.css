@@ -1,0 +1,180 @@
+/*
+ * Tokens of the landing page: a photo of a keyboard on a floor of one flat color.
+ *
+ * Colors are written as hex, because the 3D scene reads the same variables and
+ * three.js does not parse oklch. tests/unit/landing-tokens.test.ts measures every
+ * pair that has to be readable, and fails when a distro or a source has no color.
+ */
+
+/* Registered, so that the whole page fades from one distro to the next. */
+@property --scene {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #d13f08;
+}
+
+/* The floor takes the color of the distro. There is no light and dark version: the distro is the theme. */
+[data-scene] {
+  --white: #ffffff;
+  --black: #17171a;
+
+  --scene: #d13f08;
+  /* All text on the floor. There is no softer one: size and weight make the hierarchy. */
+  --scene-ink: var(--white);
+  --scene-line: color-mix(in srgb, var(--scene-ink) 38%, transparent);
+  --scene-shadow: color-mix(in srgb, var(--scene) 62%, #000);
+
+  /* The keyboard. Keys nobody picked are neutral, so that color still only means where an app comes from. */
+  --key: #f1efea;
+  --key-side: #cfccc4;
+  --key-legend: #26262a;
+  --key-off: #c9c8c4;
+  --key-off-legend: #85858f;
+  --key-mod: #3b3b42;
+  --key-mod-side: #28282d;
+  --key-mod-legend: var(--white);
+  --case: #1c1c20;
+  /* Rails are pieces of the case. Picked keys land on them, never on the floor. */
+  --rail: var(--case);
+  --rail-ink: var(--white);
+  --rail-soft: #b4b4bd;
+
+  /* Buttons are keys too. */
+  --cta: var(--white);
+  --cta-side: #cfccc4;
+  --cta-ink: var(--black);
+
+  /* Two rings, so that one of them shows on any floor and on any key. */
+  --focus-ring: 0 0 0 3px var(--black), 0 0 0 6px var(--white);
+
+  color-scheme: only light;
+}
+[data-scene="debian"] {
+  --scene: #b8095e;
+}
+[data-scene="ubuntu"] {
+  --scene: #d13f08;
+}
+[data-scene="arch"] {
+  --scene: #2bb3f3;
+  --scene-ink: var(--black);
+}
+[data-scene="fedora"] {
+  --scene: #2b5fd9;
+}
+[data-scene="rhel"] {
+  --scene: #8c0f16;
+}
+[data-scene="opensuse"] {
+  --scene: #8ccf2f;
+  --scene-ink: var(--black);
+}
+[data-scene="alpine"] {
+  --scene: #0b4f66;
+}
+
+/* Picked keys: the six sources of the builder, brighter, because here they are plastic under a lamp. */
+[data-key] {
+  --cap: var(--key);
+  --cap-side: color-mix(in srgb, var(--cap) 74%, #000);
+  --cap-legend: var(--black);
+}
+[data-key="native"] {
+  --cap: #3f78ff;
+  --cap-legend: var(--white);
+}
+[data-key="vendor"] {
+  --cap: #19c3dc;
+}
+[data-key="flatpak"] {
+  --cap: #2cc069;
+}
+[data-key="aur"] {
+  --cap: #f7cf3a;
+}
+[data-key="snap"] {
+  --cap: #ff8a2b;
+}
+[data-key="script"] {
+  --cap: #ea3a34;
+  --cap-legend: var(--white);
+}
+
+@theme inline {
+  --font-landing: var(--font-national-park), system-ui, sans-serif;
+
+  --color-scene: var(--scene);
+  --color-scene-ink: var(--scene-ink);
+  --color-scene-line: var(--scene-line);
+  --color-rail: var(--rail);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-soft: var(--rail-soft);
+  --color-cap: var(--cap);
+  --color-cap-side: var(--cap-side);
+  --color-cap-legend: var(--cap-legend);
+  --color-cta: var(--cta);
+  --color-cta-ink: var(--cta-ink);
+}
+
+@theme {
+  /* Type. Five sizes for the story, two for the rest. Nothing on the landing page is smaller than 15 pixels. */
+  --text-signature: clamp(3.75rem, 16.5vw, 16rem);
+  --text-signature--line-height: 0.84;
+  --text-signature--letter-spacing: -0.045em;
+  --text-signature--font-weight: 800;
+  --text-hero: clamp(2.75rem, 7.2vw, 7rem);
+  --text-hero--line-height: 0.92;
+  --text-hero--letter-spacing: -0.035em;
+  --text-hero--font-weight: 800;
+  --text-moment: clamp(2.25rem, 5.6vw, 5.5rem);
+  --text-moment--line-height: 0.94;
+  --text-moment--letter-spacing: -0.035em;
+  --text-moment--font-weight: 800;
+  --text-lead: clamp(1.125rem, 1.6vw, 1.5rem);
+  --text-lead--line-height: 1.35;
+  --text-lead--font-weight: 500;
+  --text-command: clamp(1rem, 2.1vw, 2rem);
+  --text-command--line-height: 1.2;
+  --text-command--font-weight: 600;
+  --text-action: 1.125rem;
+  --text-action--line-height: 1.2;
+  --text-action--font-weight: 700;
+  --text-note: 0.9375rem;
+  --text-note--line-height: 1.45;
+  --text-note--font-weight: 500;
+
+  /* Space. Inside things, the 4 pixel steps of Tailwind. Around them, these three. */
+  --spacing-gutter: clamp(1rem, 3.4vw, 3.5rem);
+  --spacing-moment: clamp(3rem, 9vh, 7rem);
+  --spacing-header: 4.5rem;
+
+  /* Corners follow the object: a key, a rail that holds keys, the case that holds rails. */
+  --radius-key: 10px;
+  --radius-rail: 16px;
+  --radius-case: 24px;
+
+  /* A key goes down fast and comes back with a little spring. Nothing else overshoots. */
+  --ease-press: cubic-bezier(0.3, 0, 0.6, 1);
+  --ease-release: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-travel: cubic-bezier(0.65, 0, 0.2, 1);
+}
+
+[data-scene] {
+  --time-press: 90ms;
+  --time-release: 280ms;
+  --time-label: 140ms;
+  --time-scene: 700ms;
+  /* Between one key and the next, when a change runs over the keyboard. */
+  --time-wave: 14ms;
+
+  /* How far a key stands out of the case, up, down and picked. */
+  --key-rise: 6px;
+  --key-pressed: 1px;
+  --key-picked: 9px;
+
+  /* From back to front. The builder starts its own order at 10. */
+  --layer-stage: 0;
+  --layer-copy: 10;
+  --layer-label: 20;
+  --layer-header: 30;
+}
