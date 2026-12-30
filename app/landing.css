@@ -477,18 +477,27 @@
       var(--focus-ring);
   }
 
+  .story {
+    position: relative;
+  }
   .moment {
     position: relative;
+    scroll-margin-top: var(--spacing-header);
+    outline: none;
+  }
+  .moment-inner {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     gap: clamp(1.75rem, 5vh, 3.5rem);
-    padding: var(--spacing-moment) var(--spacing-gutter);
-    scroll-margin-top: var(--spacing-header);
-    outline: none;
+    padding-block: var(--spacing-moment);
+  }
+  .moment-copy,
+  .moment-flat {
+    padding-inline: var(--spacing-gutter);
   }
   /* The distros stay at the end of the window, and the last thing to press is above them. */
-  .moment:last-child {
+  .moment:last-child .moment-inner {
     padding-bottom: calc(var(--spacing-moment) + 4.5rem);
   }
   .moment-flat {
@@ -563,6 +572,102 @@
     letter-spacing: -0.02em;
   }
 
+  /* Behind the whole story, from under the header on. The canvas stays in the window for as long as this lasts. */
+  .story-stage {
+    position: absolute;
+    inset: calc(var(--spacing-header) * -1) 0 0;
+    z-index: var(--layer-stage);
+    pointer-events: none;
+  }
+  .story-stage .scene-canvas {
+    position: sticky;
+    inset: 0 auto auto;
+    display: block;
+    height: 100svh;
+  }
+  /* The scene shows what the page says, so its flat version is only there for those who cannot see it. */
+  .story[data-stage] {
+    .hero,
+    .keyboard-area,
+    .moment {
+      z-index: auto;
+      pointer-events: none;
+    }
+    /* A window to look at each step, and half of one to stay. */
+    .moment {
+      height: 150svh;
+      scroll-margin-top: 0;
+    }
+    .moment-inner {
+      position: sticky;
+      top: 0;
+      display: flex;
+      height: 100svh;
+      flex-direction: column;
+      gap: 0;
+      padding-block: calc(var(--spacing-header) + 1.25rem) 2.5rem;
+      overflow: clip;
+    }
+    /* Above the distros. */
+    #enter .moment-inner {
+      justify-content: flex-end;
+      padding-bottom: 6.75rem;
+    }
+    .moment-copy {
+      position: relative;
+      z-index: var(--layer-copy);
+      opacity: 0;
+      transition: opacity 260ms var(--ease-out);
+    }
+    .moment-copy > * {
+      width: fit-content;
+    }
+    [data-now] .moment-copy {
+      opacity: 1;
+    }
+    [data-now] .moment-copy > * {
+      pointer-events: auto;
+    }
+    /* Text does not move over the keys. It is where it belongs before the step is. */
+    [data-now]:not([data-there]) .moment-copy {
+      position: fixed;
+      top: calc(var(--spacing-header) + 1.25rem);
+      left: 0;
+    }
+    #enter[data-now]:not([data-there]) .moment-copy {
+      top: auto;
+      bottom: 6.75rem;
+    }
+    .moment-flat {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      opacity: 0;
+    }
+    #enter .moment-flat {
+      z-index: var(--layer-copy);
+      opacity: 1;
+    }
+    .enter-key {
+      position: fixed;
+      background: none;
+      color: transparent;
+      box-shadow: none;
+      translate: none;
+      transition: none;
+    }
+    .enter-key[data-here] {
+      pointer-events: auto;
+    }
+    .enter-key:has(:focus-visible) {
+      box-shadow: var(--focus-ring);
+    }
+  }
+
+  .steps {
+    display: none;
+  }
+
   .dock {
     position: sticky;
     bottom: 0;
@@ -615,6 +720,72 @@
   }
 
   @media (width >= 1024px) {
+    /* As small as the keys of the distros, and like them always in reach. */
+    .steps {
+      position: absolute;
+      inset: 0;
+      z-index: var(--layer-label);
+      display: block;
+      pointer-events: none;
+    }
+    .steps-place {
+      position: sticky;
+      top: 50svh;
+      display: flex;
+      height: 0;
+      align-items: center;
+      justify-content: flex-end;
+    }
+    .steps-case {
+      display: grid;
+      margin-right: calc(var(--spacing-gutter) * 0.28);
+      padding: 5px;
+      border-radius: 12px;
+      background: var(--case);
+      pointer-events: auto;
+    }
+    .step {
+      position: relative;
+      display: grid;
+      width: 1.625rem;
+      height: 1.625rem;
+      place-items: center;
+      border-radius: 8px;
+      color: var(--rail-ink);
+    }
+    .step::before {
+      content: "";
+      width: 14px;
+      height: 12px;
+      border-radius: 4px;
+      background: #8a8a94;
+      box-shadow: 0 3px 0 #55555e;
+      transition:
+        translate var(--time-release) var(--ease-release),
+        background-color 200ms var(--ease-out);
+    }
+    .step[aria-current]::before {
+      background: var(--key);
+      box-shadow: 0 1px 0 var(--key-side);
+      translate: 0 2px;
+    }
+    .step-name {
+      position: absolute;
+      right: calc(100% + 12px);
+      padding: 0.375rem 0.75rem;
+      border-radius: var(--radius-key);
+      background: var(--rail);
+      font-size: var(--text-note);
+      font-weight: 700;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--time-label) linear;
+    }
+    .step:hover .step-name,
+    .step:focus-visible .step-name {
+      opacity: 1;
+    }
     .deck {
       --columns: var(--wide);
       --pitch: min(5.5rem, calc((100vw - 2 * var(--spacing-gutter) - 20px) / var(--columns)), calc((100svh - 420px) / var(--rows)));

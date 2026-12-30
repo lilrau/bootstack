@@ -1,0 +1,110 @@
+import { progressOf, scrollFor, type Step } from "../story/progress";
+import type { KeyboardScene } from "./scene";
+import type { Frames } from "./tale";
+
+/* What the scene needs to know about the page while it tells the whole story. */
+
+const stepsOf = () => [...document.querySelectorAll<HTMLElement>(".hero, .moment")];
+const NEAR = 0.3;
+const onPage = (element: HTMLElement): Step => {
+  const { top, height } = element.getBoundingClientRect();
+  return { top: top + window.scrollY, height };
+};
+
+/** Turns the page into the stage of the story, and tells the scene how far somebody has scrolled. */
+export function followPage(scene: KeyboardScene, hero: HTMLElement, onTravel: (progress: number) => void): () => void {
+  const page = hero.parentElement as HTMLElement;
+  // The steps get higher. Whoever is reading one stays with it.
+  const reading = stepsOf().findLastIndex((step) => step.getBoundingClientRect().top < window.innerHeight / 2);
+  const inStep = reading > 0 && (stepsOf()[reading]?.getBoundingClientRect().bottom ?? 0) > 0;
+  const toggle = (on: boolean) => {
+    if (on) page.dataset.stage = "";
+    else delete page.dataset.stage;
+    if (inStep) stepsOf()[reading]?.scrollIntoView({ behavior: "instant" });
+  };
+  toggle(true);
+  let steps = stepsOf().map(onPage);
+  const update = (now = false) => {
+    const progress = progressOf(steps, window.scrollY, document.documentElement.clientHeight);
+    scene.go(progress, now);
+    onTravel(progress);
+    for (const [index, step] of stepsOf().entries()) {
+      if (index === 0) continue;
+      const off = progress - index;
+      // The words come when the things they are about are almost there, and leave before they go.
+      step.toggleAttribute("data-now", Math.abs(off) < NEAR);
+      // From here on the last step leaves with the page.
+      step.toggleAttribute("data-there", off === 0);
+    }
+  };
+  update(true);
+  let seen = document.documentElement.clientHeight;
+  const measure = () => {
+    const at = progressOf(steps, window.scrollY, seen);
+    const past = window.scrollY > (steps.at(-1)?.top ?? 0) + 1;
+    steps = stepsOf().map(onPage);
+    const now = document.documentElement.clientHeight;
+    // Another window makes every step another height, and nobody asked for another step.
+    if (now !== seen && !past) window.scrollTo({ top: scrollFor(steps, at, now), behavior: "instant" });
+    seen = now;
+    update();
+  };
+  const onScroll = () => update();
+  const sizes = new ResizeObserver(measure);
+  sizes.observe(page);
+  window.addEventListener("scroll", onScroll, { passive: true });
+
+  const enter = page.querySelector<HTMLElement>(".enter-key");
+  const how = { pointerenter: "over", pointerleave: "off", pointerdown: "down", pointerup: "over" } as const;
+  const touch = (event: Event) => scene.press(how[event.type as keyof typeof how]);
+  for (const type of Object.keys(how)) enter?.addEventListener(type, touch);
+  // It is painted by the scene, so the browser would not know where to scroll for it.
+  const show = () => document.getElementById("enter")?.scrollIntoView({ behavior: "instant" });
+  enter?.addEventListener("focusin", show);
+  return () => {
+    sizes.disconnect();
+    window.removeEventListener("scroll", onScroll);
+    for (const type of Object.keys(how)) enter?.removeEventListener(type, touch);
+    enter?.removeEventListener("focusin", show);
+    toggle(false);
+    enter?.removeAttribute("style");
+    enter?.removeAttribute("data-here");
+    for (const step of stepsOf()) for (const name of ["data-now", "data-there"]) step.removeAttribute(name);
+  };
+}
+
+/** The real link lies exactly over the key of the scene. */
+export function placeEnter(scene: KeyboardScene | null) {
+  const link = document.querySelector<HTMLElement>("[data-stage] .enter-key");
+  if (!link) return;
+  const spot = scene?.enterSpot();
+  link.toggleAttribute("data-here", !!spot);
+  if (!spot) return;
+  Object.assign(link.style, { left: `${spot.x - spot.width / 2}px`, top: `${spot.y - spot.height / 2}px`, width: `${spot.width}px`, height: `${spot.height}px`, rotate: `${spot.angle}deg` });
+}
+
+/** What the text of every step, the distros and the index leave free of the window. */
+export function framesOf(width: number, height: number): Frames {
+  const boxOf = (element: Element | null | undefined) => element?.getBoundingClientRect() ?? new DOMRect();
+  const gutter = Number.parseFloat(getComputedStyle(document.querySelector(".moment-copy") as HTMLElement).paddingLeft);
+  const [index, dock] = [boxOf(document.querySelector(".steps-case")), boxOf(document.querySelector(".dock-case"))];
+  const sides = { left: gutter, right: (index.left || width) - 20 };
+  const floor = [
+    { left: 0, right: width, y: height - 28 },
+    // It is always at the lower end of the window, wherever that is on the page.
+    { left: dock.left - 16, right: dock.right + 16, y: height - dock.height - 34 },
+  ];
+  /** The lines of a step, as they stand once it is there. */
+  const textsOf = (id: string) => {
+    const inner = boxOf(document.querySelector(`#${id} .moment-inner`));
+    const copy = document.querySelector(`#${id} .moment-copy`);
+    const moved = copy && getComputedStyle(copy).position === "fixed" ? 0 : inner.top;
+    return [...(copy?.querySelectorAll("[data-clear]") ?? [])].map((text) => {
+      const { left, right, top, bottom } = text.getBoundingClientRect();
+      return { left, right, top: top - moved, bottom: bottom - moved };
+    });
+  };
+  const under = (id: string) => ({ ...sides, above: [{ left: 0, right: width, y: 84 }, ...textsOf(id).map(({ left, right, bottom }) => ({ left, right: right + 24, y: bottom + 22 }))], below: floor });
+  const press = { ...sides, above: [{ left: 0, right: width, y: 92 }], below: [...floor, ...textsOf("enter").map(({ left, right, top }) => ({ left, right: right + 24, y: top - 20 }))] };
+  return [under("plan"), under("script"), under("ready"), press];
+}

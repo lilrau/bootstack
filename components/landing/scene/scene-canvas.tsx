@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from "react";
+import { createPortal } from "react-dom";
 import type { LandingApp } from "../context";
 import type { Spot } from "../keyboard/key-label";
 import { layoutKeyboard, STRIP, WIDE } from "../keyboard/layout";
+import { followPage, framesOf, placeEnter } from "./page";
 import type { Pose } from "./pose";
 import type { KeyboardScene, KeyLook } from "./scene";
+import { STAGE_ID } from "./stage-id";
+import type { Tale } from "./tale";
 
 export interface SceneHandle {
   /** Where the label of a key goes, in the window. Null while there is no scene. */
@@ -19,6 +23,8 @@ interface SceneCanvasProps {
   apps: readonly LandingApp[];
   categories: readonly { name: string; count: number; full: boolean }[];
   down: ReadonlySet<string>;
+  /** What happens to the keys further down. Told in 3D only on a large screen. */
+  story: Tale;
   pointed: number | null;
   /** From here on the scene is what people see, or no longer. */
   onReady: (ready: boolean) => void;
@@ -29,6 +35,8 @@ interface SceneCanvasProps {
 }
 
 const LARGE = "(min-width: 1024px)";
+/** With room for a whole step of the story in the window. */
+const STAGE = "(min-width: 1024px) and (min-height: 600px)";
 /** Keys smaller than this say nothing anymore. A window too low for them scrolls instead. */
 const SMALLEST = 25;
 
@@ -51,7 +59,7 @@ function readColors(element: HTMLElement) {
   probe.hidden = true;
   element.append(probe);
   const read = (name: string) => getComputedStyle(probe).getPropertyValue(name).trim();
-  const plain = { key: [read("--key"), read("--key-legend")], off: [read("--key-off"), read("--key-off-legend")], case: read("--case"), plain: [read("--key-mod"), read("--key-mod-legend")] } as const;
+  const plain = { key: [read("--key"), read("--key-legend")], off: [read("--key-off"), read("--key-off-legend")], case: read("--case"), ink: read("--rail-ink"), enter: [read("--cta"), read("--cta-ink")], plain: [read("--key-mod"), read("--key-mod-legend")] } as const;
   const sources = Object.fromEntries(
     ["native", "vendor", "flatpak", "aur", "snap", "script"].map((source) => {
       probe.dataset.key = source;
@@ -62,7 +70,7 @@ function readColors(element: HTMLElement) {
   return { ...plain, sources };
 }
 
-export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onPoint, onPress, onFrame }: SceneCanvasProps) {
+export function SceneCanvas({ ref, apps, categories, down, story, pointed, onReady, onPoint, onPress, onFrame }: SceneCanvasProps) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<KeyboardScene | null>(null);
   const colors = useRef<ReturnType<typeof readColors> | null>(null);
@@ -70,15 +78,20 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
   const pan = useRef(0);
   /** Where the mouse rests, because the keys also move under it. Null when somebody uses the keyboard instead. */
   const mouse = useRef<{ x: number; y: number } | null>(null);
-  const [large, setLarge] = useState<boolean | null>(null);
+  const [mode, setMode] = useState<"small" | "large" | "stage" | null>(null);
+  const large = mode === "large" || mode === "stage";
+  const staged = mode === "stage";
+  /** Past the first screen, where the keys belong to the story. */
+  const [away, setAway] = useState(false);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
 
   const looks = useEffectEvent((): KeyLook[] => {
     const set = colors.current;
     if (!set) return [];
-    const keys = apps.map((app): KeyLook => {
-      const picked = app.source !== null && down.has(app.id);
+    const told = new Set(story.apps);
+    const keys = apps.map((app, index): KeyLook => {
+      const picked = app.source !== null && (down.has(app.id) || (away && told.has(index)));
       const [cap = "#fff", legend = "#000"] = picked && app.source ? (set.sources[app.source] ?? []) : app.source ? set.key : set.off;
       return { cap, legend, picked };
     });
@@ -92,7 +105,7 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
 
   const pointTo = ({ x, y }: { x: number; y: number }) => {
     const index = scene.current?.keyAt(x, y) ?? null;
-    if (canvas.current) canvas.current.style.cursor = index === null ? "" : "pointer";
+    if (canvas.current) canvas.current.style.cursor = index === null || away ? "" : "pointer";
     onPoint(index);
   };
   const finish = useEffectEvent((done: boolean) => {
@@ -102,25 +115,34 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
   const frame = useEffectEvent(() => {
     if (mouse.current) pointTo(mouse.current);
     onFrame();
+    placeEnter(scene.current);
+  });
+  const tellStory = useEffectEvent(() => story);
+  const travel = useEffectEvent((progress: number) => {
+    setAway(progress > 0.02);
+    // Without a mouse nobody points anymore at what goes away.
+    if (progress > 0.02 && !mouse.current) onPoint(null);
   });
 
   useEffect(() => {
-    const query = window.matchMedia(LARGE);
-    const update = () => setLarge(query.matches);
+    const queries = [window.matchMedia(LARGE), window.matchMedia(STAGE)] as const;
+    const update = () => setMode(queries[1].matches ? "stage" : queries[0].matches ? "large" : "small");
     const idle = window.setTimeout(() => {
       if (!wanted()) return;
       update();
-      query.addEventListener("change", update);
+      for (const query of queries) query.addEventListener("change", update);
     }, 300);
     return () => {
       clearTimeout(idle);
-      query.removeEventListener("change", update);
+      for (const query of queries) query.removeEventListener("change", update);
     };
   }, []);
 
   useEffect(() => {
     const element = canvas.current;
-    if (large === null || failed || !element) return;
+    const area = document.querySelector<HTMLElement>(".keyboard-area");
+    const hero = area?.parentElement;
+    if (mode === null || failed || !element || !area || !hero) return;
     let over = false;
     let made: KeyboardScene | null = null;
     const cleanups: (() => void)[] = [];
@@ -138,15 +160,15 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
         ),
         categories: categories.map(({ name }) => name),
         fontFamily: getComputedStyle(element).fontFamily,
-        colors: { case: set.case, plain: set.plain },
+        // Without its fallback, which is a local font that many machines lack, and then loading it fails.
+        codeFamily: getComputedStyle(document.documentElement).getPropertyValue("--font-martian-mono").split(",")[0] || "monospace",
+        colors: { case: set.case, ink: set.ink, plain: set.plain, enter: set.enter },
         light: !large,
         onLost: () => setFailed(true),
       });
       if (over) return made.dispose();
       const built = made;
       scene.current = built;
-      const area = element.parentElement as HTMLElement;
-      const hero = area.parentElement as HTMLElement;
       // How much the first screen grows, so that the page can scroll to the end of the keyboard.
       let below = 0;
       cleanups.push(() => hero.style.removeProperty("--below"));
@@ -159,12 +181,13 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
       const fit = (seconds: number) => {
         const { width, own, window: seen } = measure();
         built.resize(width, own + below, seen);
-        const pose = heroPose(built, area, element, large);
+        const pose = heroPose(built, hero, element, large);
         // A phone needs keys for a finger, and there the page scrolls too.
-        below = large && pose.pitch > SMALLEST + 0.1 ? 0 : Math.max(0, Math.round(built.lowest(pose) + 96 - own));
+        below = staged || (large && pose.pitch > SMALLEST + 0.1) ? 0 : Math.max(0, Math.round(built.lowest(pose) + 96 - own));
         hero.style.setProperty("--below", `${below}px`);
         built.resize(width, own + below, seen);
         built.move(pose, seconds);
+        if (staged) built.frame(framesOf(width, seen));
       };
       let fitted = measure();
       built.resize(fitted.width, element.getBoundingClientRect().height, fitted.window);
@@ -173,11 +196,15 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
       built.onFrame(frame);
       pan.current = 0;
       built.pan(0, true);
+      built.tell(tellStory());
+      if (staged) cleanups.push(followPage(built, hero, travel));
       // One frame exactly over the flat keyboard, then it tilts.
       requestAnimationFrame(() => {
         if (over) return;
         finish(true);
-        setTimeout(() => !over && fit(1.7), 160);
+        // Whoever is already further down does not see it, and needs the story in its place at once.
+        if (window.scrollY > 40) fit(0);
+        else setTimeout(() => !over && fit(1.7), 160);
       });
       const resized = new ResizeObserver(() => {
         const now = measure();
@@ -204,9 +231,10 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
     };
     // The catalog never changes; its colors do, below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [large, failed]);
+  }, [mode, failed]);
 
-  useEffect(() => scene.current?.look(looks()), [apps, categories, down, ready]);
+  useEffect(() => scene.current?.look(looks()), [apps, categories, down, story, away, ready]);
+  useEffect(() => scene.current?.tell(story), [story]);
   useEffect(() => scene.current?.point(pointed), [pointed]);
 
   const limits = () => scene.current?.limits() ?? { least: 0, most: 0 };
@@ -232,6 +260,8 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
     },
     reveal(index) {
       mouse.current = null;
+      // The keyboard is on the first screen, all of it.
+      if (staged) window.scrollTo({ top: 0, behavior: "instant" });
       bringIn(index, 0.12);
       // The browser would scroll to the flat key, which is somewhere else.
       const y = (scene.current?.restOf(index)?.y ?? 0) + (canvas.current?.getBoundingClientRect().top ?? 0);
@@ -260,6 +290,7 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
     mouse.current = { x, y };
     pointTo(mouse.current);
     // The end of a long keyboard comes closer as the pointer goes there.
+    if (away) return;
     const { least, most } = limits();
     const share = Math.max(-1, Math.min(1, ((x / width) * 2 - 1) * 1.1));
     panTo(share > 0 ? least * share : -most * share);
@@ -267,6 +298,8 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
 
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
+    // Further down the keys only say what they are.
+    if (away) return;
     const { x, y } = at(event);
     const index = scene.current?.keyAt(x, y) ?? null;
     drag.current = { x: event.clientX, pan: pan.current, moved: false, index };
@@ -285,7 +318,7 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
     if (held.index >= apps.length && event.pointerType !== "mouse") bringIn(held.index, 0.5);
   };
 
-  return (
+  const drawn = (
     <canvas
       ref={canvas}
       aria-hidden
@@ -303,11 +336,20 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
       }}
     />
   );
+  const stage = staged ? document.getElementById(STAGE_ID) : null;
+  return stage ? createPortal(drawn, stage) : drawn;
+}
+
+/** Where the canvas is in the window while the first screen is in it. */
+function restBox(canvas: HTMLElement) {
+  const { left, top, width, height } = canvas.getBoundingClientRect();
+  // One that sticks to the window is there already, and the rest of the page would be further up.
+  return { left, top: canvas.parentElement?.id === STAGE_ID ? -window.scrollY : top, width, height };
 }
 
 /** Exactly over the flat keyboard. */
 function flatPose(area: HTMLElement, canvas: HTMLElement): Pose {
-  const box = canvas.getBoundingClientRect();
+  const box = restBox(canvas);
   const body = area.querySelector(".keyboard-case")?.getBoundingClientRect() ?? box;
   // The bottom row of the layout in use is exactly as high as a key.
   const pitch = Math.max(...[...area.querySelectorAll(".keyboard-bottom")].map((row) => row.getBoundingClientRect().height)) || 40;
@@ -315,10 +357,10 @@ function flatPose(area: HTMLElement, canvas: HTMLElement): Pose {
 }
 
 /** Leaning on the desk, larger than the screen, and as high as the text leaves room for. */
-function heroPose(scene: KeyboardScene, area: HTMLElement, canvas: HTMLElement, large: boolean): Pose {
-  const box = canvas.getBoundingClientRect();
+function heroPose(scene: KeyboardScene, hero: HTMLElement, canvas: HTMLElement, large: boolean): Pose {
+  const box = restBox(canvas);
   const space = large ? 20 : 12;
-  const texts = [...(area.parentElement?.querySelectorAll("[data-clear]") ?? [])].flatMap((text) => {
+  const texts = [...hero.querySelectorAll("[data-clear]")].flatMap((text) => {
     const { left, right, bottom } = text.getBoundingClientRect();
     return [left, right].map((x) => ({ x: x - box.left, y: bottom - box.top + space }));
   });

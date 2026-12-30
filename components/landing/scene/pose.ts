@@ -124,3 +124,96 @@ export function lowest(pose: Pose, size: Size, keyboard: { columns: number; rows
   const at = (x: number) => from.y + ((to.y - from.y) / (to.x - from.x)) * (x - from.x);
   return Math.max(at(0), at(size.width));
 }
+
+/** A pose of the camera around some other point of the floor than the middle of the keyboard. */
+export interface Shot extends Pose {
+  /** The point that `x` and `y` are about. */
+  at: { x: number; z: number };
+}
+
+export const placeShot = (shot: Shot, size: Size, pan = 0): Matrix4 => placeOf(shot, size, pan).multiply(new Matrix4().makeTranslation(-shot.at.x, 0, -shot.at.z));
+
+const blend = (from: number, to: number, t: number) => from + (to - from) * t;
+
+export function mixShots(from: Shot, to: Shot, t: number): Shot {
+  const mix = (key: "x" | "y" | "pitch" | "tilt" | "turn") => blend(from[key], to[key], t);
+  return { x: mix("x"), y: mix("y"), pitch: mix("pitch"), tilt: mix("tilt"), turn: mix("turn"), at: { x: blend(from.at.x, to.at.x, t), z: blend(from.at.z, to.at.z, t) } };
+}
+
+/** A piece of the floor, and how high the things on it are. */
+export interface Block {
+  left: number;
+  right: number;
+  far: number;
+  near: number;
+  height: number;
+  /** Only a part of something that goes on to the left. */
+  open?: boolean;
+}
+
+/** The things on the floor are pieces of a case, and this is how deep it is. */
+const FOOT = -0.95;
+const cornersOf = ({ left, right, far, near, height }: Block) => [left, right].flatMap((x) => [far, near].flatMap((z) => [FOOT, height].map((y) => new Vector3(x, y, z))));
+
+/** The lower edge of something above, or the upper edge of something below. */
+export interface Edge {
+  left: number;
+  right: number;
+  y: number;
+}
+
+/** The part of the window that a picture may fill. Things reach into it from above and from below. */
+export interface Frame {
+  left: number;
+  right: number;
+  above: readonly Edge[];
+  below: readonly Edge[];
+}
+
+/** Where a block is in the window: its sides, and how far it is from what is above and below it. Null when a part of it is behind the eye. */
+export function seenAs(shot: Shot, size: Size, block: Block, frame: Frame) {
+  const place = placeShot(shot, size);
+  const corners = cornersOf(block);
+  if (corners.some((corner) => corner.clone().applyMatrix4(place).z > -1)) return null;
+  const spots = corners.map((corner) => projectBy(place, size, corner));
+  const [left, right] = [Math.min(...spots.map(({ x }) => x)), Math.max(...spots.map(({ x }) => x))];
+  const lineOf = (z: number, y: number) => {
+    const [from, to] = [block.left, block.right].map((x) => projectBy(place, size, new Vector3(x, y, z)));
+    return (x: number) => (from && to ? from.y + ((to.y - from.y) / (to.x - from.x)) * (x - from.x) : 0);
+  };
+  const [far, near] = [lineOf(block.far, block.height), lineOf(block.near, FOOT)];
+  const start = block.open ? -Infinity : left;
+  /** The smallest distance to the edges that are over or under the block. */
+  const room = (edges: readonly Edge[], distance: (x: number, y: number) => number) =>
+    Math.min(...edges.filter((edge) => edge.left < right && edge.right > start).flatMap((edge) => [Math.max(edge.left, start), Math.min(edge.right, right)].map((x) => distance(x, edge.y))));
+  return { left, right, above: room(frame.above, (x, y) => far(x) - y), below: room(frame.below, (x, y) => y - near(x)) };
+}
+
+/**
+ * The closest shot from an angle that keeps a block inside a frame. `align` says
+ * where it goes when there is room left: 0 is left and top, 1 right and bottom.
+ */
+export function frameShot(angle: Pick<Pose, "tilt" | "turn">, block: Block, frame: Frame, size: Size, largest: number, align: { x: number; y: number }): Shot {
+  const at = { x: (block.left + block.right) / 2, z: (block.far + block.near) / 2 };
+  const width = frame.right - frame.left;
+  const shoot = (pitch: number): { shot: Shot; fits: boolean } => {
+    const shot: Shot = { ...angle, pitch, x: 0, y: 0, at };
+    let seen: ReturnType<typeof seenAs> = null;
+    // Moving it changes the perspective a little, so this comes closer in a few steps.
+    for (let step = 0; step < 14; step += 1) {
+      seen = seenAs(shot, size, block, frame);
+      if (!seen) return { shot, fits: false };
+      shot.x += frame.left + (width - (seen.right - seen.left)) * align.x - seen.left;
+      shot.y += (seen.above + seen.below) * align.y - seen.above;
+    }
+    return { shot, fits: !!seen && seen.right - seen.left <= width + 0.5 && seen.above + seen.below >= -0.5 };
+  };
+  let [low, high] = [4, largest];
+  if (shoot(high).fits) return shoot(high).shot;
+  for (let step = 0; step < 14; step += 1) {
+    const middle = (low + high) / 2;
+    if (shoot(middle).fits) low = middle;
+    else high = middle;
+  }
+  return shoot(low).shot;
+}

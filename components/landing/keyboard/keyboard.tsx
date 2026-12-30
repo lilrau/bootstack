@@ -6,6 +6,7 @@ import { isFull, useCopy, useLanding, type LandingApp } from "../context";
 import { FlatKeyboard } from "./flat-keyboard";
 import { KeyLabel, type Pointed } from "./key-label";
 import { SceneCanvas, type SceneHandle } from "../scene/scene-canvas";
+import { useTale } from "../story/use-tale";
 import { useExample } from "./use-example";
 
 
@@ -21,6 +22,7 @@ export function Keyboard() {
   const example = useExample(picked.length === 0);
   const down = useMemo(() => new Set(example.length > 0 ? example : picked.map((app) => app.id)), [example, picked]);
 
+  const story = useTale();
   const scene = useRef<SceneHandle>(null);
   const [solid, setSolid] = useState(false);
   const [ring, setRing] = useState(false);
@@ -133,7 +135,7 @@ export function Keyboard() {
   useEffect(() => {
     if (!pointed) return;
     const away = (event: globalThis.PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setPointed(null);
+      if (!root.current?.contains(event.target as Node) && !(event.target instanceof HTMLCanvasElement)) setPointed(null);
     };
     window.addEventListener("pointerdown", away);
     return () => window.removeEventListener("pointerdown", away);
@@ -142,7 +144,7 @@ export function Keyboard() {
 
   return (
     <div ref={root} className="keyboard-area" data-solid={solid || undefined} onPointerOver={hover} onPointerLeave={hover} onFocus={onFocus} onBlur={() => setPointed(null)} onClick={onClick} onKeyDown={onKeyDown}>
-      <SceneCanvas ref={scene} apps={apps} categories={named} down={down} pointed={pointed?.index ?? null} onReady={setSolid} onPoint={pointAt} onPress={choose} onFrame={onFrame} />
+      <SceneCanvas ref={scene} apps={apps} categories={named} down={down} story={story} pointed={pointed?.index ?? null} onReady={setSolid} onPoint={pointAt} onPress={choose} onFrame={onFrame} />
       <p data-clear className="keyboard-note" aria-hidden={example.length === 0} data-shown={example.length > 0 || undefined}>
         {copy.keyboard.example}
       </p>

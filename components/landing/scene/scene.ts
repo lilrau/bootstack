@@ -24,7 +24,8 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { KeyboardLayout } from "../keyboard/layout";
 import { KEY_HEIGHT, keyGeometry } from "./key-shape";
 import { drawLegends, LOGO, WORD } from "./legends";
-import { between, FIELD_OF_VIEW, lowest, placeOf, projectBy, slideLimits, under, type Pose } from "./pose";
+import { between, FIELD_OF_VIEW, lowest, mixShots, placeOf, placeShot, projectBy, slideLimits, under, type Pose, type Shot } from "./pose";
+import { createTale, type Frames, smooth, type Tale } from "./tale";
 
 /*
  * The keyboard as an object on a floor. One unit is the width of a key, and the
@@ -46,7 +47,9 @@ export interface SceneOptions {
   /** What the keys of the categories say. */
   categories: readonly string[];
   fontFamily: string;
-  colors: { case: string; plain: readonly [cap: string, legend: string] };
+  /** For the commands. */
+  codeFamily: string;
+  colors: { case: string; ink: string; plain: readonly [cap: string, legend: string]; enter: readonly [cap: string, legend: string] };
   /** Fewer triangles, a smaller texture and simpler shadows. */
   light: boolean;
   onLost: () => void;
@@ -62,6 +65,13 @@ interface KeyState {
   inks: InstancedBufferAttribute;
   /** Which key of its mesh it is. */
   at: number;
+  /** Where it is on the floor, and where it was when the story changed. */
+  x: number;
+  z: number;
+  /** Over its place, on the way to another one. */
+  over: number;
+  spin: number;
+  from: { x: number; z: number; over: number };
   y: number;
   speed: number;
   /** Turns of a picked key, a little different for each. */
@@ -89,10 +99,10 @@ const ALTOGETHER = 0.8;
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
-export async function createScene({ canvas, apps, layout, categories, fontFamily, colors, light, onLost }: SceneOptions) {
+export async function createScene({ canvas, apps, layout, categories, fontFamily, codeFamily, colors, light, onLost }: SceneOptions) {
   // Most plain keys say nothing, and the empty word is for them.
   const words = [...new Set(["", ...layout.plain.map((key) => key.legend), ...categories])];
-  const legends = await drawLegends(apps, words, fontFamily, light ? 2048 : 4096);
+  const [legends] = await Promise.all([drawLegends(apps, words, fontFamily, light ? 2048 : 4096), document.fonts.load(`condensed 600 48px ${codeFamily}`)]);
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = SRGBColorSpace;
@@ -109,14 +119,15 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   environment.dispose();
 
   const sun = new DirectionalLight("#ffffff", 2.1);
-  sun.position.set(-11, 19, -7);
+  const SUN = new Vector3(-11, 19, -7);
+  sun.position.copy(SUN);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(light ? 2048 : 4096);
   const reach = layout.columns / 2 + 4;
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach * 0.7, bottom: -reach * 0.7, near: 1, far: 60 });
   sun.shadow.radius = 4;
   sun.shadow.normalBias = 0.02;
-  scene.add(sun);
+  scene.add(sun, sun.target);
 
   const floor = new Mesh(new PlaneGeometry(240, 240), new ShadowMaterial({ opacity: 0.34 }));
   floor.rotation.x = -Math.PI / 2;
@@ -209,7 +220,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       const made = cast({ width }, those.length, those.map(([index]) => (kind === "app" ? index : apps.length + words.indexOf(categories[index - apps.length] ?? ""))), spread);
       meshes.push(made);
       for (const [at, [index]] of those.entries()) {
-        states[index] = { ...made, at, y: 0, speed: 0, lean: kind === "app" ? (((index * 7919) % 101) / 50 - 1) * 0.16 : 0, color: plainColors[0].clone(), legend: plainColors[1].clone(), look: null, next: null, wait: 0 };
+        const [x, z] = centerOf(places[index] ?? { column: 0, row: 0, width: 1 });
+        states[index] = { ...made, at, x, z, over: 0, spin: 0, from: { x, z, over: 0 }, y: 0, speed: 0, lean: kind === "app" ? (((index * 7919) % 101) / 50 - 1) * 0.16 : 0, color: plainColors[0].clone(), legend: plainColors[1].clone(), look: null, next: null, wait: 0 };
       }
     }
   }
@@ -240,6 +252,42 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   let pan = 0;
   let panTarget = 0;
 
+  /* The story on the way down the page. */
+  const tale = createTale({ scene, light, fonts: { text: fontFamily, code: codeFamily }, colors, widthOf: (app) => layout.apps[app]?.width ?? 1 });
+  let next: Tale | null = null;
+  let frames: Frames | null = null;
+  let shots: Shot[] = [];
+  /** Another window may ask for other rails. */
+  let reframed = false;
+  /** How far it is, and how far the page wants it to be. */
+  let told = 0;
+  let wanted = 0;
+  /** From 0 to 1 while everything goes to where a changed story puts it. */
+  let settled = 1;
+  let fromShot: Shot | null = null;
+  /** Whether the shadows and keys have to be put in their places again. */
+  let stale = true;
+
+  /** Only once somebody gets there. Picking keys on the first screen costs nothing. */
+  const prepare = () => {
+    if (!next || !frames) return;
+    if (tale.known !== next || reframed) {
+      const under = told > 0 && tale.known !== null && tale.known !== next;
+      if (under) {
+        fromShot = shot();
+        for (const state of states) state.from = { x: state.x, z: state.z, over: state.over };
+        tale.depart();
+      }
+      tale.tell(next, frames, size);
+      reframed = false;
+      if (under || tale.known === null) settled = under ? 0 : 1;
+      if (!under) tale.depart();
+      shots = [];
+    }
+    if (shots.length === 0) shots = tale.shots(frames, size);
+    stale = true;
+  };
+
   const shown = (): Pose => {
     const t = ease(progress);
     return {
@@ -251,12 +299,29 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     };
   };
 
+  /** The camera on its way through the story. */
+  const goalShot = (): Shot => {
+    const first: Shot = { ...shown(), at: { x: 0, z: 0 } };
+    const step = Math.min(Math.floor(told), shots.length - 1);
+    const [here, there] = [step === 0 ? first : shots[step - 1], shots[step]];
+    if (!here || told <= 0) return first;
+    if (!there) return here;
+    const t = told - step;
+    // Close to the pace of the page, and soft at both ends.
+    return mixShots(here, there, t * 0.35 + smooth(t) * 0.65);
+  };
+  const shot = (): Shot => (fromShot && settled < 1 ? mixShots(fromShot, goalShot(), smooth(settled)) : goalShot());
+
   const aim = () => {
     // Where the keyboard would be in front of a camera that never moves. The camera gets the opposite.
-    const pose = shown();
-    setRim(pose.tilt);
-    camera.matrixWorldInverse.copy(placeOf(pose, size, pan));
+    const now = shot();
+    setRim(shown().tilt);
+    camera.matrixWorldInverse.copy(placeShot(now, size, pan * Math.max(0, 1 - told)));
     camera.matrixWorld.copy(camera.matrixWorldInverse).invert();
+    // The light goes along, because its shadows reach only so far.
+    sun.target.position.set(now.at.x, 0, now.at.z);
+    sun.position.copy(SUN).add(sun.target.position);
+    sun.target.updateMatrixWorld();
   };
 
   let frame = 0;
@@ -280,7 +345,19 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       busy = true;
     } else pan = panTarget;
 
-    let moved = false;
+    let moved = stale;
+    stale = false;
+    if (told !== wanted) {
+      // A little behind the page, which takes the edges off the steps of a wheel.
+      told = Math.abs(wanted - told) < 0.0005 ? wanted : told + (wanted - told) * (1 - Math.exp(-step * 13));
+      moved = busy = true;
+    }
+    if (told > 0 && tale.known !== next) prepare();
+    if (settled < 1) {
+      settled = Math.min(1, settled + step / 0.8);
+      moved = busy = true;
+    }
+    if (tale.spring(step)) moved = busy = true;
     let colored = false;
     for (const [index, state] of states.entries()) {
       if (state.next) {
@@ -290,7 +367,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       }
       const { look } = state;
       if (!look) continue;
-      const target = held === index ? PRESSED : (look.picked ? PICKED : 0) + (pointed === index ? POINTED : 0);
+      const target = held === index ? PRESSED : (look.picked && told < 0.03 ? PICKED : 0) + (pointed === index ? POINTED : 0);
       if (Math.abs(target - state.y) > 0.001 || Math.abs(state.speed) > 0.01) {
         state.speed += ((target - state.y) * 420 - state.speed * 24) * step;
         state.y += state.speed * step;
@@ -328,17 +405,30 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   };
 
   const place3d = () => {
+    const going = smooth(settled);
     for (const [index, state] of states.entries()) {
       const key = places[index];
       if (!key) continue;
       const [x, z] = centerOf(key);
+      const way = told > 0 && index < apps.length ? tale.keyAt(index, told, { x, z }) : null;
+      const goal = way ?? { x, z, y: 0, spin: 0 };
+      if (settled < 1) {
+        const far = Math.hypot(goal.x - state.from.x, goal.z - state.from.z);
+        state.x = mix(state.from.x, goal.x, going);
+        state.z = mix(state.from.z, goal.z, going);
+        // Over the others and not through them.
+        state.over = mix(state.from.over, goal.y, going) + Math.sin(Math.PI * settled) * Math.min(1.4, far * 0.3);
+      } else [state.x, state.z, state.over] = [goal.x, goal.z, goal.y];
+      state.spin = goal.spin;
       const out = Math.max(0, state.y / PICKED);
-      dummy.position.set(x, state.y, z);
-      dummy.rotation.set(state.lean * out, state.lean * 1.4 * out, -state.lean * out);
+      const flip = state.lean * 5.5 * state.spin;
+      dummy.position.set(state.x, state.y + state.over, state.z);
+      dummy.rotation.set(state.lean * out + flip, state.lean * 1.4 * out + flip * 0.6, -state.lean * out - flip * 0.8);
       dummy.updateMatrix();
       state.mesh.setMatrixAt(state.at, dummy.matrix);
     }
     for (const { mesh } of meshes) mesh.instanceMatrix.needsUpdate = true;
+    tale.place(told, going);
   };
 
   /** Where a point of the keyboard is on the canvas, in CSS pixels. */
@@ -372,6 +462,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       renderer.setSize(width, height, false);
       camera.aspect = width / windowHeight;
       camera.setViewOffset(width, windowHeight, 0, 0, width, height);
+      shots = [];
+      if (told > 0) prepare();
       aim();
       invalidate();
     },
@@ -390,6 +482,48 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       duration = seconds || 1;
       aim();
       invalidate();
+    },
+    /** What the story is about. */
+    tell(story: Tale) {
+      next = story;
+      invalidate();
+    },
+    /** What each step leaves free of the window. */
+    frame(places: Frames) {
+      frames = places;
+      reframed = true;
+      if (told > 0) prepare();
+      invalidate();
+    },
+    /** To a point of the story, from 0 on the first screen to 4 at Enter. */
+    go(progress: number, now = false) {
+      if (progress === wanted && !now) return;
+      wanted = progress;
+      if (now) {
+        told = progress;
+        if (told > 0) prepare();
+        stale = true;
+      }
+      invalidate();
+    },
+    /** What the pointer does with Enter. */
+    press(how: "off" | "over" | "down") {
+      tale.enter.goal = how === "off" ? 0 : how === "over" ? POINTED : PRESSED;
+      invalidate();
+    },
+    /** Where the top of Enter is, once the story gets there. */
+    enterSpot() {
+      if (told < 3.4 || !tale.enter.mesh) return null;
+      const { x, z, width, y } = tale.enter;
+      const top = KEY_HEIGHT + y;
+      const [left, right, far, near] = [project(x - width / 2, top, z), project(x + width / 2, top, z), project(x, top, z - 0.45), project(x, 0, z + 0.45)];
+      return {
+        x: (left.x + right.x) / 2,
+        y: (far.y + near.y) / 2,
+        width: Math.hypot(right.x - left.x, right.y - left.y),
+        height: near.y - far.y,
+        angle: (Math.atan2(right.y - left.y, right.x - left.x) * 180) / Math.PI,
+      };
     },
     /** Sideways, for a keyboard that is wider than the screen. */
     pan(target: number, now = false) {
@@ -440,15 +574,17 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       let found: number | null = null;
       let nearest = Infinity;
       for (const [index, key] of places.entries()) {
-        const [middle, z] = centerOf(key);
-        const bottom = states[index]?.y ?? 0;
+        const state = states[index];
+        if (!state) continue;
+        const { x: middle, z } = state;
+        const bottom = state.y + state.over;
         // Halfway between the foot of a key and its narrower top.
         box.min.set(middle - key.width / 2 + 0.09, bottom, z - 0.44);
         box.max.set(middle + key.width / 2 - 0.09, bottom + KEY_HEIGHT, z + 0.4);
         const distance = sight.intersectBox(box, point)?.distanceTo(sight.origin) ?? Infinity;
         if (distance < nearest) [found, nearest] = [index, distance];
       }
-      if (found !== null) return found;
+      if (found !== null || told > 0.02) return found;
       // The gaps belong to the keys, so that there is nothing to miss between them.
       sight.at((KEY_HEIGHT - sight.origin.y) / sight.direction.y, point);
       const [column, row] = [point.x + layout.columns / 2, point.z + layout.rows / 2];
@@ -459,8 +595,10 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     topOf(index: number) {
       const key = places[index];
       if (!key) return null;
-      const [x, z] = centerOf(key);
-      const y = KEY_HEIGHT + Math.max(0, states[index]?.y ?? 0);
+      const state = states[index];
+      if (!state) return null;
+      const { x, z } = state;
+      const y = KEY_HEIGHT + Math.max(0, state.y + state.over);
       const [left, right] = [project(x - key.width / 2, y, z), project(x + key.width / 2, y, z)];
       const width = Math.hypot(right.x - left.x, right.y - left.y);
       return { ...project(x, y, z - 0.4), width, height: width / key.width / 1.15, angle: (Math.atan2(right.y - left.y, right.x - left.x) * 180) / Math.PI };
@@ -486,6 +624,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       disposed = true;
       cancelAnimationFrame(frame);
       canvas.removeEventListener("webglcontextlost", lost);
+      tale.dispose();
       scene.traverse((object) => {
         if (!(object instanceof Mesh)) return;
         object.geometry.dispose();

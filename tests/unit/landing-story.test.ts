@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { LandingApp } from "../../components/landing/context";
 import { ENTER, layoutDeck } from "../../components/landing/story/deck";
+import { progressOf, scrollFor } from "../../components/landing/story/progress";
+import { layoutRails, type RailSizes } from "../../components/landing/story/rail-layout";
 import { MOST_KEYS, railsOf } from "../../components/landing/story/rails";
 
 const some = (count: number, source: LandingApp["source"], command: string): LandingApp[] =>
@@ -54,4 +56,73 @@ describe("the small keyboard", () => {
       expect(count).toBe(deck.keys.length);
     },
   );
+});
+
+it("closes the small keyboard whatever keys are twice as wide", () => {
+  let seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let round = 0; round < 3000; round += 1) {
+    const widths = Array.from({ length: 1 + Math.floor(random() * 250) }, () => (random() < round / 3000 ? 2 : 1));
+    const [most, stretch] = [round % 2 ? 11 : 40, round % 3 ? 3.4 : 2.4];
+    const deck = layoutDeck(widths, most, stretch);
+    const cells = [...deck.keys, ...deck.plain, deck.enter].reduce((sum, { width }) => sum + width, 0);
+    expect(deck.keys).toHaveLength(widths.length);
+    expect(cells).toBe(deck.columns * deck.rows);
+  }
+});
+
+describe("the rails of the scene", () => {
+  const sizes = (counts: number[][]): RailSizes[] => counts.map((parts) => ({ name: 4, parts: parts.map((count) => ({ command: 7, keys: Array.from({ length: count }, (_, index) => (index % 6 === 2 ? 2 : 1)) })), more: parts[0] === 40 ? 2 : 0 }));
+
+  it.each([[[[1]]], [[[3], [1], [4], [1, 1]]], [[[20], [2], [10], [2], [3, 4]]], [[[40], [40]]]])("keep every key of %j on its own rail, and none on another", (counts) => {
+    for (const [words, across] of [["name", 0], ["commands", 0], ["name", 40], ["commands", 60]] as const) {
+      const { rails, width, depth } = layoutRails(sizes(counts), words, across);
+      for (const [index, rail] of rails.entries()) {
+        const keys = sizes(counts)[index]?.parts.flatMap((part) => part.keys) ?? [];
+        expect(rail.keys).toHaveLength(keys.length);
+        expect(rail.right).toBeLessThanOrEqual(width);
+        expect(rail.near).toBeLessThanOrEqual(depth + 0.001);
+        const before = rails[index - 1];
+        if (before) expect(rail.far >= before.near || rail.left >= before.right).toBe(true);
+        if (across === 0) expect(rail.left).toBe(0);
+        const boxes = [
+          ...rail.keys.map(({ x, z }, at) => [x - (keys[at] ?? 0) / 2, x + (keys[at] ?? 0) / 2, z]),
+          ...rail.texts.map(({ x, z }) => [x, x + (words === "name" ? 4 : 7), z]),
+          ...(rail.more ? [[rail.more.x, rail.more.x + 2, rail.more.z]] : []),
+        ] as [number, number, number][];
+        for (const [from, to, z] of boxes) {
+          expect(from).toBeGreaterThan(rail.left);
+          expect(to).toBeLessThan(rail.right);
+          expect(z - 0.5).toBeGreaterThan(rail.far);
+          expect(z + 0.5).toBeLessThan(rail.near);
+        }
+        const sorted = boxes.toSorted((one, other) => one[2] - other[2] || one[0] - other[0]);
+        for (const [at, box] of sorted.entries()) {
+          const before = sorted[at - 1];
+          if (before?.[2] === box[2]) expect(box[0]).toBeGreaterThanOrEqual(before[1] - 0.001);
+        }
+      }
+    }
+  });
+});
+
+describe("how far the story is", () => {
+  // The first screen under a header of 72, then steps that stand still for half a window.
+  const steps = [{ top: 72, height: 828 }, ...[0, 1, 2, 3].map((index) => ({ top: 900 + index * 1350, height: 1350 }))];
+  it.each([
+    [0, 0],
+    [450, 0.5],
+    [900, 1],
+    [1350, 1],
+    [1800, 1.5],
+    [2250, 2],
+    [4950, 4],
+    [9000, 4],
+  ])("after %i pixels it is at %f", (scrolled, progress) => {
+    expect(progressOf(steps, scrolled, 900)).toBeCloseTo(progress);
+  });
+
+  it.each([0, 0.3, 1, 1.5, 2, 3.9, 4])("finds the way back to %f", (progress) => {
+    expect(progressOf(steps, scrollFor(steps, progress, 900), 900)).toBeCloseTo(progress);
+  });
 });

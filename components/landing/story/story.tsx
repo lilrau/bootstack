@@ -21,7 +21,7 @@ export function Story() {
   // The more keys, the smaller they are.
   const style = { "--pitch": apps.length > 40 ? "2.75rem" : "3.5rem" } as CSSProperties;
   return (
-    <div style={style}>
+    <div className="story-steps" style={style}>
       <Moment
         id="plan"
         title={story.plan.title}

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test } from "./fixtures";
+import { app, expect, test } from "./fixtures";
 
 // Small and one at a time, because without a graphics card each of these keeps all processor cores busy.
 test.use({ viewport: { width: 700, height: 600 } });
@@ -129,6 +129,47 @@ test("a click on the key of a category in the 3D keyboard picks all of its apps"
   await page.mouse.click(ring.x + ring.width / 2, ring.y + ring.height / 2);
   await expect(all).toHaveAttribute("aria-selected", "true");
   await expect(group.locator('[data-app]:not([aria-disabled])[aria-selected="false"]')).toHaveCount(0);
+});
+
+test("the 3D keyboard tells the story down to the Enter key, which opens the builder", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 640 });
+  await allowSoftware(page);
+  await page.goto("/");
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+  await option(page, "Git").evaluate((key: HTMLElement) => key.click());
+  const steps = page.getByRole("navigation", { name: "Steps" });
+  await steps.getByRole("link", { name: "Script" }).click();
+  await expect(steps.getByRole("link", { name: "Script" })).toHaveAttribute("aria-current", "step");
+  await expect(page.locator("#script .moment-copy")).toHaveCSS("opacity", "1");
+  await expect(page.locator("#plan .moment-copy")).toHaveCSS("opacity", "0");
+  // The canvas stays in the window, and what it shows is still there to be read.
+  expect(await canvas(page).evaluate((element) => element.getBoundingClientRect().top)).toBe(0);
+  await expect(page.locator("#script code")).toHaveText(["sudo apt-get install"]);
+
+  // The link lies over the key, wherever the scene draws it.
+  await steps.getByRole("link", { name: "Enter" }).click();
+  await expect(page.locator(".enter-key")).toHaveAttribute("data-here", "", { timeout: 20_000 });
+  await settle(page);
+  const enter = await page.locator(".enter-key").boundingBox();
+  if (!enter) throw new Error("Enter is not on screen");
+  expect(enter.x).toBeGreaterThan(300);
+  expect(enter.x + enter.width).toBeLessThan(1100);
+  expect(enter.width).toBeGreaterThan(200);
+  await page.mouse.click(enter.x + enter.width / 2, enter.y + enter.height / 2);
+  await expect(page).toHaveURL(/dashboard/);
+  await expect(app(page, "git")).toBeChecked();
+});
+
+test("the scene ends with the story", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 640 });
+  await allowSoftware(page);
+  await page.goto("/");
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+  const ends = await page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    return [document.querySelector(".scene-canvas"), document.querySelector(".story")].map((element) => element?.getBoundingClientRect().bottom ?? 0);
+  });
+  expect(ends[0]).toBeCloseTo(ends[1] ?? 0, 0);
 });
 
 test("whoever asks for less motion gets the flat keyboard, without the code of the scene", async ({ page }) => {

@@ -13,16 +13,18 @@ interface MomentProps {
 export function Moment({ id, title, text, note, children }: MomentProps) {
   return (
     <section id={id} tabIndex={-1} aria-labelledby={`${id}-title`} className="moment">
-      <div className="moment-copy">
-        <h2 id={`${id}-title`} data-clear className="text-moment text-balance">
-          {title}
-        </h2>
-        <p data-clear className="mt-4 max-w-[46ch] text-lead text-pretty sm:mt-5">
-          {text}
-        </p>
-        {note}
+      <div className="moment-inner">
+        <div className="moment-copy">
+          <h2 id={`${id}-title`} data-clear className="text-moment text-balance">
+            {title}
+          </h2>
+          <p data-clear className="mt-4 max-w-[46ch] text-lead text-pretty sm:mt-5">
+            {text}
+          </p>
+          {note}
+        </div>
+        <div className="moment-flat">{children}</div>
       </div>
-      <div className="moment-flat">{children}</div>
     </section>
   );
 }

@@ -9,6 +9,8 @@ import { landingFont } from "./font";
 import { Header } from "./header";
 import { Hero } from "./hero";
 import { SmoothScroll } from "./smooth-scroll";
+import { STAGE_ID } from "./scene/stage-id";
+import { Steps } from "./story/steps";
 import { Story } from "./story/story";
 
 /** The whole page, in one language. */
@@ -19,9 +21,12 @@ export function Landing({ locale, wall, footer, children }: { locale: Locale; wa
       <Floor className={cn(landingFont.variable, "font-landing")}>
         <Header />
         <main id="content" tabIndex={-1} className="scroll-mt-(--spacing-header) outline-none">
-          <div className="relative">
+          <div className="story">
+            {/* The 3D scene moves in here when it tells the whole story. */}
+            <div id={STAGE_ID} className="story-stage" />
             <Hero />
             <Story />
+            <Steps />
             <DistroDock />
           </div>
           {children ? <div className="bg-page font-sans text-ink">{children}</div> : null}

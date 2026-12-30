@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { KEY_HEIGHT } from "../../components/landing/scene/key-shape";
-import { between, lowest, placeOf, projectBy, slideLimits, under } from "../../components/landing/scene/pose";
+import { between, frameShot, lowest, placeOf, projectBy, seenAs, slideLimits, under } from "../../components/landing/scene/pose";
 
 const KEYBOARD = { columns: 32, rows: 9 };
 const FAR = (KEYBOARD.rows + 0.75) / 2;
@@ -96,5 +96,42 @@ describe("where the 3D keyboard stands", () => {
     expect(room(fit(400))).toBeGreaterThanOrEqual(0);
     expect(room(fit(400))).toBeLessThan(2);
     expect(fit(20).pitch).toBe(20);
+  });
+
+  it.each([
+    [1440, 900],
+    [1024, 640],
+    [2560, 1300],
+  ])("frames a part of the scene as large as its place in the window allows, at %i×%i", (width, height) => {
+    const size = { width, height };
+    // A title above, and the distros in the corner below.
+    const frame = {
+      left: 50,
+      right: width - 90,
+      above: [
+        { left: 0, right: width, y: 84 },
+        { left: 50, right: width * 0.7, y: height * 0.3 },
+      ],
+      below: [
+        { left: 0, right: width, y: height - 28 },
+        { left: width * 0.5, right: width, y: height - 90 },
+      ],
+    };
+    for (const [across, deep] of [[5, 1.9], [22, 8], [12, 7], [30, 14]] as const) {
+      const block = { left: -across / 2, right: across / 2, far: 26 - deep / 2, near: 26 + deep / 2, height: 0.6 };
+      for (const angle of [{ tilt: 44, turn: -15 }, { tilt: 48, turn: 14 }]) {
+        for (const largest of [30, 200]) {
+          const shot = frameShot(angle, block, frame, size, largest, { x: 0, y: 0.5 });
+          const seen = seenAs(shot, size, block, frame);
+          if (!seen) throw new Error("Behind the eye");
+          expect(seen.left).toBeCloseTo(frame.left, 0);
+          expect(seen.right).toBeLessThanOrEqual(frame.right + 1);
+          expect(seen.above).toBeGreaterThanOrEqual(-1);
+          expect(seen.below).toBeGreaterThanOrEqual(-1);
+          // It touches something, unless it is as large as it may get.
+          if (shot.pitch < largest - 0.1) expect(Math.min(frame.right - seen.right, seen.above + seen.below)).toBeLessThan(6);
+        }
+      }
+    }
   });
 });

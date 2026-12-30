@@ -34,11 +34,11 @@ test("each language is a page of its own, and says so", async ({ page }) => {
   }
 });
 
-test("the title names the distro that was chosen, and nothing moves for it", async ({ page }) => {
-  for (const [path, before, after] of [
-    ["/", "(Re)install Linux without starting over", "(Re)install Arch Linux without starting over"],
-    ["/pt", "(Re)construa o Linux sem começar do zero", "(Re)construa o openSUSE sem começar do zero"],
-  ] as const) {
+for (const [path, before, distroName, after] of [
+  ["/", "(Re)install Linux without starting over", "Arch", "(Re)install Arch Linux without starting over"],
+  ["/pt", "(Re)construa o Linux sem começar do zero", "openSUSE", "(Re)construa o openSUSE sem começar do zero"],
+] as const) {
+  test(`the title of ${path} names the distro that was chosen, and nothing moves for it`, async ({ page }) => {
     await page.goto(path);
     await page.evaluate(() => sessionStorage.clear());
     await page.reload();
@@ -60,10 +60,10 @@ test("the title names the distro that was chosen, and nothing moves for it", asy
     await page.evaluate(() => sessionStorage.clear());
     await page.reload();
     await expect(title).toHaveText(before);
-    await distros(page).getByRole("button", { name: path === "/" ? "Arch" : "openSUSE" }).click();
+    await distros(page).getByRole("button", { name: distroName }).click();
     await expect(title).toHaveText(after);
-  }
-});
+  });
+}
 
 plain("the title and the way to the builder need no JavaScript", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });

@@ -67,6 +67,7 @@ const en = {
   },
   /** What happens to the keys on the way down the page. */
   story: {
+    steps: { label: "Steps", names: ["Choose", "Plan", "Script", "Ready", "Enter"] },
     example: "These are examples.",
     choose: "Press your own keys",
     more: (count: number) => `and ${count} more`,
@@ -139,6 +140,7 @@ const pt: Copy = {
     },
   },
   story: {
+    steps: { label: "Etapas", names: ["Escolher", "Plano", "Script", "Pronto", "Enter"] },
     example: "Estes são exemplos.",
     choose: "Aperte as suas teclas",
     more: (count) => `e mais ${count}`,
