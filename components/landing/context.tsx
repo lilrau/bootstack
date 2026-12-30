@@ -34,6 +34,22 @@ function useContextValue() {
 export const useLocale = (): Locale => useContextValue().locale;
 export const useCopy = (): Copy => COPY[useContextValue().locale];
 
+/** A category as the chosen distro has it. Its key picks all of it. */
+export interface LandingCategory {
+  id: string;
+  /** How many keys it has. They follow each other in the order of the apps. */
+  count: number;
+  /** The place of its first key. */
+  start: number;
+  /** The apps that exist for this distro. */
+  here: readonly string[];
+  /** How many of those are picked. */
+  picked: number;
+}
+
+/** Whether there is nothing left to pick, so that its key takes the apps out again. */
+export const isFull = ({ here, picked }: LandingCategory): boolean => here.length > 0 && picked === here.length;
+
 export interface Landing {
   distro: WallDistro;
   distros: readonly WallDistro[];
@@ -42,7 +58,7 @@ export interface Landing {
   /** The whole catalog, in the order of the keys. */
   apps: readonly LandingApp[];
   /** How that order is divided. */
-  categories: readonly { id: string; count: number }[];
+  categories: readonly LandingCategory[];
   /** What was picked and exists for this distro, in the order it was picked. */
   picked: readonly LandingApp[];
   /** To the builder, with the choice. */
@@ -66,7 +82,12 @@ export function useLanding(): Landing {
       const app = byId.get(id);
       return app?.source ? [app] : [];
     });
-    const categories = wall.categories.map(({ id, apps: { length } }) => ({ id, count: length }));
+    const chosen = new Set(picked.map(({ id }) => id));
+    const categories = wall.categories.map(({ id, apps: { length: count } }, group): LandingCategory => {
+      const start = wall.categories.slice(0, group).reduce((sum, category) => sum + category.apps.length, 0);
+      const here = apps.slice(start, start + count).flatMap((app) => (app.source ? [app.id] : []));
+      return { id, count, start, here, picked: here.filter((entry) => chosen.has(entry)).length };
+    });
     return { distro, distros: wall.distros, chosen: choice.distro !== null, apps, categories, picked, href: builderLink({ apps: picked.map(({ id }) => id), distro: choice.distro && distro.id }) };
   }, [wall, choice]);
 }

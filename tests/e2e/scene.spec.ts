@@ -113,6 +113,24 @@ test("a large window is exactly the first screen, with every app of the 3D keybo
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
+test("a click on the key of a category in the 3D keyboard picks all of its apps", async ({ page }) => {
+  await allowSoftware(page);
+  await page.goto("/");
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+  await settle(page);
+  const group = page.getByRole("group", { name: "Development" });
+  const all = group.getByRole("option", { name: /^Development:/ });
+  await group.locator("[data-app]").first().focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(all).toBeFocused();
+  await settle(page);
+  const ring = await page.getByTestId("key-ring").boundingBox();
+  if (!ring) throw new Error("The key is not marked");
+  await page.mouse.click(ring.x + ring.width / 2, ring.y + ring.height / 2);
+  await expect(all).toHaveAttribute("aria-selected", "true");
+  await expect(group.locator('[data-app]:not([aria-disabled])[aria-selected="false"]')).toHaveCount(0);
+});
+
 test("whoever asks for less motion gets the flat keyboard, without the code of the scene", async ({ page }) => {
   await allowSoftware(page);
   await page.emulateMedia({ reducedMotion: "reduce" });

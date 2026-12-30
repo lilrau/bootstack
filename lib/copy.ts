@@ -43,6 +43,10 @@ const en = {
     notHere: (distro: string) => `not available on ${distro}`,
     example: "Example. Press any key to start your own.",
     clear: "Clear",
+    /** How a screen reader names the key of a category. */
+    category: (name: string, picked: number, count: number) => `${name}: ${picked} of ${count} apps picked`,
+    pickAll: (count: number) => `Pick all ${count}`,
+    dropAll: (count: number) => `Unpick all ${count}`,
     /** Short enough for a key. */
     categories: {
       browsers: "Web",
@@ -99,6 +103,9 @@ const pt: Copy = {
     notHere: (distro) => `não disponível no ${distro}`,
     example: "Exemplo. Aperte uma tecla para começar o seu.",
     clear: "Limpar",
+    category: (name, picked, count) => `${name}: ${picked} de ${count} apps escolhidos`,
+    pickAll: (count) => `Escolher os ${count}`,
+    dropAll: (count) => `Tirar os ${count}`,
     categories: {
       browsers: "Web",
       development: "Programação",

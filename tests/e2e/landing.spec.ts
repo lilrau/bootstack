@@ -77,7 +77,9 @@ plain("the title and the way to the builder need no JavaScript", async ({ browse
 test("the keyboard shows where a distro gets each app, and starts a setup", async ({ page }) => {
   await page.goto("/");
   const keyboard = page.getByRole("listbox", { name: `${CATALOG.length} apps` });
-  await expect(keyboard.getByRole("option")).toHaveCount(CATALOG.length);
+  await expect(keyboard.locator("[data-app]")).toHaveCount(CATALOG.length);
+  // And one more per category, for all of its apps.
+  await expect(keyboard.getByRole("option")).toHaveCount(CATALOG.length + (await keyboard.getByRole("group").count()));
   // Each key carries the logo of its app, or its initials.
   await expect(keyboard.getByRole("option").filter({ has: page.locator(".key-logo, [data-initials]") })).toHaveCount(CATALOG.length);
   await distros(page).getByRole("button", { name: "Debian" }).click();
@@ -100,6 +102,54 @@ test("the keyboard shows where a distro gets each app, and starts a setup", asyn
   await expect(app(page, "firefox")).toBeChecked();
   await expect(app(page, "chromium")).toBeChecked();
   await expect(summary(page)).toHaveText("2 apps for Arch Linux");
+});
+
+test("the key of a category picks all of its apps, and takes them out again", async ({ page }) => {
+  await page.goto("/");
+  const group = page.getByRole("group", { name: "Shell" });
+  const all = group.getByRole("option", { name: /^Shell:/ });
+  const picked = page.locator('[data-app][aria-selected="true"]');
+  const here = group.locator("[data-app]:not([aria-disabled])");
+  const count = await here.count();
+  // One app from somewhere else, one from the category, and Ubuntu lacks some of it.
+  await key(page, "Git").click();
+  await here.nth(2).click();
+  expect(count).toBeLessThan(await group.locator("[data-app]").count());
+  await expect(all).toHaveAccessibleName(`Shell: 1 of ${count} apps picked`);
+  await expect(all).toHaveAttribute("aria-selected", "false");
+  await all.hover();
+  await expect(page.getByTestId("key-label")).toHaveText(`ShellPick all ${count}`);
+
+  await all.click();
+  await expect(all).toHaveAttribute("aria-selected", "true");
+  await expect(picked).toHaveCount(count + 1);
+  await expect(page.getByTestId("key-label")).toHaveText(`ShellUnpick all ${count}`);
+  await expect(page.getByRole("main").getByRole("link", { name: `Continue with ${count + 1} apps` })).toBeVisible();
+  // Without one of them there is something left to pick.
+  await here.first().click();
+  await expect(all).toHaveAttribute("aria-selected", "false");
+
+  // The same from the keyboard: it is above the first app, and next to the other categories.
+  await group.locator("[data-app]").first().focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(all).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(picked).toHaveCount(count + 1);
+  await page.keyboard.press("Space");
+  await expect(picked).toHaveCount(1);
+  await expect(key(page, "Git")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("ArrowDown");
+  await expect(group.locator("[data-app]").first()).toBeFocused();
+});
+
+test("the arrows go through the keys of the categories", async ({ page }) => {
+  await page.goto("/");
+  const keys = page.locator("[data-category]");
+  await keys.first().focus();
+  for (let index = 1; index < (await keys.count()); index += 1) {
+    await page.keyboard.press("ArrowRight");
+    await expect(keys.nth(index)).toBeFocused();
+  }
 });
 
 test("typing finds a key", async ({ page }) => {

@@ -2,22 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { wallChoice } from "@/lib/wall-choice";
-import { useCopy, useLanding, type LandingApp } from "../context";
+import { isFull, useCopy, useLanding, type LandingApp } from "../context";
 import { FlatKeyboard } from "./flat-keyboard";
 import { KeyLabel, type Pointed } from "./key-label";
 import { SceneCanvas, type SceneHandle } from "../scene/scene-canvas";
 import { useExample } from "./use-example";
 
-const indexOf = (target: EventTarget): number | null => {
-  const key = target instanceof Element ? target.closest<HTMLElement>("[data-app]") : null;
-  return key ? Number(key.dataset.app) : null;
-};
 
-/** Every app of the catalog as a key. Pressing one picks it. */
+/** Every app of the catalog as a key. Pressing one picks it, and the key of a category picks all of its apps. */
 export function Keyboard() {
   const copy = useCopy();
   const { apps, categories, distro, picked } = useLanding();
-  const named = useMemo(() => categories.map(({ id, count }) => ({ name: copy.keyboard.categories[id] ?? id, count })), [categories, copy]);
+  const named = useMemo(() => categories.map((category) => ({ name: copy.keyboard.categories[category.id] ?? category.id, count: category.count, full: isFull(category) })), [categories, copy]);
   const root = useRef<HTMLDivElement>(null);
   const [pointed, setPointed] = useState<Pointed | null>(null);
   const [active, setActive] = useState(0);
@@ -29,12 +25,19 @@ export function Keyboard() {
   const [solid, setSolid] = useState(false);
   const [ring, setRing] = useState(false);
 
+  // The keys of the categories come after those of the apps, as in the scene.
+  const indexOf = (target: EventTarget): number | null => {
+    const key = target instanceof Element ? target.closest<HTMLElement>("[data-app], [data-category]") : null;
+    if (!key) return null;
+    return key.dataset.app === undefined ? apps.length + Number(key.dataset.category) : Number(key.dataset.app);
+  };
+  const keyOf = (index: number) => root.current?.querySelector<HTMLElement>(index < apps.length ? `[data-app="${index}"]` : `[data-category="${index - apps.length}"]`);
+
   /** Where the label of a key goes, wherever that key is right now. */
   const spotOf = (index: number): Pointed | null => {
-    const app = apps[index];
-    const key = root.current?.querySelector(`[data-app="${index}"]`)?.getBoundingClientRect();
-    if (!app || !key) return null;
-    return { app, index, ...(scene.current?.locate(index) ?? { x: key.left, y: key.top, width: key.width }) };
+    const key = keyOf(index)?.getBoundingClientRect();
+    if (!key) return null;
+    return { index, ...(scene.current?.locate(index) ?? { x: key.left, y: key.top, width: key.width, height: key.height, angle: 0 }) };
   };
   const pointAt = (index: number | null) => setPointed((before) => settled(before, index === null ? null : spotOf(index)));
   // Asks for the latest key, because a frame of the scene can come between a new key and its render.
@@ -54,26 +57,32 @@ export function Keyboard() {
     pointAt(event.type === "pointerleave" ? null : indexOf(event.target));
   };
 
-  const press = (app: LandingApp | undefined) => {
+  const press = (index: number) => {
+    const app = apps[index];
     if (app?.source) wallChoice.toggle(app.id);
+    const category = categories[index - apps.length];
+    if (!category) return;
+    if (!isFull(category)) return wallChoice.pick(category.here);
+    // Also those that this distro lacks, or they would come back with the next one.
+    wallChoice.drop(apps.slice(category.start, category.start + category.count).map(({ id }) => id));
   };
 
   const choose = (index: number) => {
     setActive(index);
     pointAt(index);
-    press(apps[index]);
+    press(index);
   };
   const onClick = (event: MouseEvent) => {
     const index = indexOf(event.target);
-    if (index !== null) return choose(index);
-    // The key of a category brings its apps into view, on a keyboard that is wider than the screen.
-    const group = event.target instanceof Element && event.target.closest("[data-category]")?.parentElement;
-    if (group) group.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest", inline: "center" });
+    if (index === null) return;
+    choose(index);
+    // The key of a category also brings its apps into view, on a keyboard that is wider than the screen.
+    if (index >= apps.length) keyOf(index)?.parentElement?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest", inline: "center" });
   };
 
   const focusKey = (index: number) => {
     setActive(index);
-    root.current?.querySelector<HTMLElement>(`[data-app="${index}"]`)?.focus({ preventScroll: solid });
+    keyOf(index)?.focus({ preventScroll: solid });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -81,7 +90,7 @@ export function Keyboard() {
     if (event.ctrlKey || event.metaKey || event.altKey || from === null) return;
     if (event.key === " " || event.key === "Enter") {
       event.preventDefault();
-      press(apps[from]);
+      press(from);
       return;
     }
     if (event.key.length === 1) {
@@ -92,8 +101,8 @@ export function Keyboard() {
       if (found !== null) focusKey(found);
       return;
     }
-    const keys = [...(root.current?.querySelectorAll<HTMLElement>("[data-app]") ?? [])];
-    const next = event.key === "Home" ? 0 : event.key === "End" ? keys.length - 1 : neighbor(keys, from, event.key);
+    const keys = Array.from({ length: apps.length + categories.length }, (_, index) => keyOf(index)).filter((key) => !!key);
+    const next = event.key === "Home" ? 0 : event.key === "End" ? apps.length - 1 : neighbor(keys, from, event.key);
     if (next === null) return;
     event.preventDefault();
     focusKey(next);
@@ -130,14 +139,14 @@ export function Keyboard() {
         {copy.keyboard.example}
       </p>
       <FlatKeyboard apps={apps} categories={categories} distro={distro.name} down={down} picked={picked} active={active} onScroll={follow} />
-      {pointed ? <KeyLabel pointed={pointed} distro={distro.name} ring={solid && ring} /> : null}
+      {pointed ? <KeyLabel pointed={pointed} app={apps[pointed.index]} category={categories[pointed.index - apps.length]} distro={distro.name} ring={solid && ring} /> : null}
     </div>
   );
 }
 
 /** The same object when nothing moved, so that React has nothing to do. */
 function settled(before: Pointed | null, now: Pointed | null): Pointed | null {
-  return before && now && before.app === now.app && Math.abs(before.x - now.x) + Math.abs(before.y - now.y) < 0.5 ? before : now;
+  return before && now && before.index === now.index && Math.abs(before.x - now.x) + Math.abs(before.y - now.y) < 0.5 ? before : now;
 }
 
 const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}+]/gu, "");
@@ -160,12 +169,14 @@ function neighbor(keys: readonly HTMLElement[], from: number, arrow: string): nu
   const start = keys[from]?.getBoundingClientRect();
   if (!direction || !start) return null;
   const [dx = 0, dy = 0] = direction;
+  // The first place of a wide key, so that the way back is the same.
+  const [x, y] = [start.left + Math.min(start.width, start.height) / 2, start.top + start.height / 2];
   let best: { index: number; distance: number } | null = null;
   for (const [index, key] of keys.entries()) {
     const box = key.getBoundingClientRect();
     const along = (box.left - start.left) * dx + (box.top - start.top) * dy;
     if (along <= 1) continue;
-    const across = Math.abs((box.left - start.left) * dy) + Math.abs((box.top - start.top) * dx);
+    const across = dx === 0 ? Math.max(0, box.left - x, x - box.right) : Math.max(0, box.top - y, y - box.bottom);
     // Staying in the row or column matters more than being near.
     const distance = along + across * 6;
     if (!best || distance < best.distance) best = { index, distance };

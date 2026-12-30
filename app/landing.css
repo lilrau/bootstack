@@ -326,11 +326,11 @@
   .key-ring {
     position: fixed;
     z-index: var(--layer-label);
-    aspect-ratio: 1.15;
     border-radius: var(--radius-key);
     box-shadow: var(--focus-ring);
     pointer-events: none;
     translate: -50% -3px;
+    transform-origin: 50% 0;
   }
   .keyboard-note {
     width: max-content;
@@ -374,7 +374,6 @@
     grid-column: 1 / -1;
     font-size: calc(var(--pitch) * 0.3);
     letter-spacing: 0;
-    cursor: pointer;
   }
   .keycap[data-double~="strip"] {
     grid-column-end: span 2;
@@ -434,6 +433,17 @@
     font-size: calc(var(--pitch) * 0.24);
     cursor: default;
   }
+  .keycap-category:not([aria-disabled]) {
+    cursor: pointer;
+  }
+  /* All of it is picked. Lit like the chosen distro. */
+  .keycap-category[aria-selected="true"] {
+    --cap: var(--key);
+    --cap-side: var(--key-side);
+    --cap-legend: var(--key-legend);
+    --rise: calc(var(--pitch) * 0.16);
+    translate: 0 calc(var(--pitch) * -0.06);
+  }
   .keycap > svg {
     fill: currentColor;
   }
@@ -448,11 +458,11 @@
     width: calc(var(--pitch) * 0.4);
     height: calc(var(--pitch) * 0.4);
   }
-  .keycap:not(.keycap-plain, [aria-disabled]):hover {
+  .keycap:not(.keycap-plain:not(.keycap-category), [aria-disabled]):hover {
     translate: 0 calc(var(--pitch) * -0.05);
     --rise: calc(var(--pitch) * 0.15);
   }
-  .keycap:not(.keycap-plain, [aria-disabled]):active {
+  .keycap:not(.keycap-plain:not(.keycap-category), [aria-disabled]):active {
     translate: 0 calc(var(--pitch) * 0.09);
     --rise: 1px;
     transition-duration: 0ms, 0ms, var(--time-press), var(--time-press);

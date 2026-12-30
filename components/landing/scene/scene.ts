@@ -208,12 +208,10 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       inks.needsUpdate = true;
     }
   };
-  const categoryLook = { color: plainColors[0], legend: plainColors[1], picked: false };
-
   let looks: { color: Color; legend: Color; picked: boolean }[] = [];
   let pointed: number | null = null;
   let held: number | null = null;
-  /** How many keys the change of distro has reached. Starts past all of them. */
+  /** How many apps a change of many keys has reached. Starts past all of them. */
   let wave = apps.length;
 
   /* The camera. */
@@ -273,7 +271,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     let moved = false;
     let colored = false;
     for (const [index, state] of states.entries()) {
-      const look = index < apps.length ? looks[index] : categoryLook;
+      const look = looks[index];
       if (!look) continue;
       const target = held === index ? PRESSED : (look.picked ? PICKED : 0) + (pointed === index ? POINTED : 0);
       if (Math.abs(target - state.y) > 0.001 || Math.abs(state.speed) > 0.01) {
@@ -289,8 +287,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       const legendOff = Math.abs(state.legend.r - look.legend.r) + Math.abs(state.legend.g - look.legend.g);
       if (off + legendOff > 0.004) {
         busy = true;
-        // A change of distro runs over the keyboard from the first key to the last.
-        if (index < wave) {
+        // A change of many keys runs over the keyboard from the first one to the last.
+        if (index < wave || index >= apps.length) {
           const amount = 1 - Math.exp(-step * 14);
           state.color.lerp(look.color, amount);
           state.legend.lerp(look.legend, amount);
@@ -389,7 +387,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       const before = looks;
       looks = next.map(({ cap: color, legend, picked }) => ({ color: new Color(color), legend: new Color(legend), picked }));
       // A key somebody presses gets its color at once. Only many at a time make a wave.
-      if (looks.filter(({ color }, index) => !before[index]?.color.equals(color)).length > 12) wave = 0;
+      const changed = looks.flatMap(({ color }, index) => (before[index]?.color.equals(color) ? [] : [index]));
+      if (changed.length > 12) wave = changed[0] ?? 0;
       if (now) {
         for (const [index, state] of states.entries()) {
           const look = looks[index];
@@ -447,13 +446,15 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       const index = places.findIndex((key) => column >= key.column && column < key.column + key.width && row >= key.row && row < key.row + 1);
       return index < 0 ? null : index;
     },
-    /** The middle of the far edge of a key, where its label goes, and how wide the key looks. */
+    /** The middle of the far edge of a key, where its label goes, and how large and how turned the key looks. */
     topOf(index: number) {
       const key = places[index];
       if (!key) return null;
       const [x, z] = centerOf(key);
       const y = KEY_HEIGHT + Math.max(0, states[index]?.y ?? 0);
-      return { ...project(x, y, z - 0.4), width: project(x + 0.5, y, z).x - project(x - 0.5, y, z).x };
+      const [left, right] = [project(x - key.width / 2, y, z), project(x + key.width / 2, y, z)];
+      const width = Math.hypot(right.x - left.x, right.y - left.y);
+      return { ...project(x, y, z - 0.4), width, height: width / key.width / 1.15, angle: (Math.atan2(right.y - left.y, right.x - left.x) * 180) / Math.PI };
     },
     /** Where the middle of a key is going to be, once nothing moves anymore. */
     restOf(index: number) {

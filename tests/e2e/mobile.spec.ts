@@ -48,7 +48,7 @@ test("the header fits phones and tablets, also with a longer button", async ({ p
   };
   await fits();
   // A dozen, for the widest text that is likely.
-  for (const key of (await page.getByRole("option").all()).slice(0, 12)) await key.tap();
+  for (const key of (await page.locator("[data-app]").all()).slice(0, 12)) await key.tap();
   await expect(button).toHaveText("Continuar com 12 apps");
   await fits();
 });
@@ -71,12 +71,12 @@ test("a tap on a key names the source for as long as it takes to read it", async
 test("the keys are big enough for a finger", async ({ page }) => {
   await page.goto("/");
   // The gaps belong to the keys, so what counts is how far apart they are.
-  const [first, right, below] = [await page.getByRole("option").nth(0).boundingBox(), await page.getByRole("option").nth(1).boundingBox(), await page.getByRole("option").nth(2).boundingBox()];
+  const [first, right, below] = await Promise.all([0, 1, 2].map((index) => page.locator("[data-app]").nth(index).boundingBox()));
   expect((right?.x ?? 0) - (first?.x ?? 0)).toBeGreaterThanOrEqual(44);
   expect((below?.y ?? 0) - (first?.y ?? 0)).toBeGreaterThanOrEqual(44);
 });
 
-test("the key of a category brings its apps into view", async ({ page }) => {
+test("the key of a category picks its apps and brings them into view", async ({ page }) => {
   await page.goto("/pt");
   const games = page.getByRole("group", { name: "Jogos" });
   await expect(games.getByRole("option", { name: /^Steam,/ })).not.toBeInViewport();
@@ -84,8 +84,8 @@ test("the key of a category brings its apps into view", async ({ page }) => {
   await page.locator(".keyboard-scroll").evaluate((area) => area.scrollTo({ left: 1450 }));
   await games.getByText("Jogos").tap();
   await expect(games.getByRole("option", { name: /^Steam,/ })).toBeInViewport({ ratio: 1 });
-  // It is not an app, so nothing was picked.
-  await expect(page.getByRole("option", { selected: true })).toHaveCount(0);
+  await expect(games.locator('[data-app]:not([aria-disabled])[aria-selected="false"]')).toHaveCount(0);
+  await expect(games.getByRole("option", { name: /^Jogos:/ })).toHaveAttribute("aria-selected", "true");
 });
 
 test("importing a list fits a phone", async ({ page }) => {

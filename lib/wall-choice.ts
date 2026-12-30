@@ -49,6 +49,13 @@ export const wallChoice = {
     const { apps } = current();
     set({ apps: apps.includes(id) ? apps.filter((entry) => entry !== id) : [...apps, id] });
   },
+  /** All of them at once, for a whole category. */
+  pick(ids: readonly string[]) {
+    set({ apps: [...new Set([...current().apps, ...ids])] });
+  },
+  drop(ids: readonly string[]) {
+    set({ apps: current().apps.filter((id) => !ids.includes(id)) });
+  },
   clear() {
     set({ apps: [] });
   },

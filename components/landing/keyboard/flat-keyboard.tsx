@@ -3,7 +3,7 @@
 import { CornerDownLeft } from "lucide-react";
 import { memo, type CSSProperties } from "react";
 import { AppGlyph } from "@/components/brand-icon";
-import { useCopy, type Landing, type LandingApp } from "../context";
+import { isFull, useCopy, type Landing, type LandingApp } from "../context";
 import { layoutGroup, layoutKeyboard, STRIP, WIDE, type PlainKey } from "./layout";
 
 interface FlatKeyboardProps {
@@ -48,14 +48,22 @@ export const FlatKeyboard = memo(function FlatKeyboard({ apps, categories, distr
     <div className="keyboard-scroll" onScroll={onScroll}>
       <div className="keyboard-case" style={{ "--wide": wide.columns, "--strip": strip.columns } as CSSProperties}>
         <div role="listbox" aria-multiselectable="true" aria-label={copy.keyboard.label(apps.length)} className="keyboard-keys">
-          {categories.map(({ id, count }, group) => {
-            const start = counts.slice(0, group).reduce((sum, size) => sum + size, 0);
+          {categories.map((category, group) => {
+            const { id, count, start, here } = category;
             const [large, small] = [layoutGroup(count, WIDE), layoutGroup(count, STRIP)];
             const name = copy.keyboard.categories[id] ?? id;
             return (
               <div key={id} role="group" aria-label={name} data-group={group} className="keyboard-group" style={{ "--wide": large.columns, "--strip": small.columns } as CSSProperties}>
-                {/* The group has the name. This key only shows it, and shows the way there. */}
-                <span aria-hidden data-category={group} className="keycap keycap-plain keycap-category">
+                {/* Picks the whole group. A listbox can only have options, so it is one. */}
+                <span
+                  role="option"
+                  aria-selected={isFull(category)}
+                  aria-disabled={here.length === 0 || undefined}
+                  aria-label={copy.keyboard.category(name, category.picked, here.length)}
+                  tabIndex={apps.length + group === active ? 0 : -1}
+                  data-category={group}
+                  className="keycap keycap-plain keycap-category"
+                >
                   {name}
                 </span>
                 {apps.slice(start, start + count).map((app, index) => key(app, start + index))}

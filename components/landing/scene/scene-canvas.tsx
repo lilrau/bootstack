@@ -2,13 +2,14 @@
 
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from "react";
 import type { LandingApp } from "../context";
+import type { Spot } from "../keyboard/key-label";
 import { layoutKeyboard, STRIP, WIDE } from "../keyboard/layout";
 import type { Pose } from "./pose";
 import type { KeyboardScene, KeyLook } from "./scene";
 
 export interface SceneHandle {
   /** Where the label of a key goes, in the window. Null while there is no scene. */
-  locate: (index: number) => { x: number; y: number; width: number } | null;
+  locate: (index: number) => Spot | null;
   /** Brings a key into view, for whoever moves with the arrows. */
   reveal: (index: number) => void;
 }
@@ -16,7 +17,7 @@ export interface SceneHandle {
 interface SceneCanvasProps {
   ref: Ref<SceneHandle>;
   apps: readonly LandingApp[];
-  categories: readonly { name: string; count: number }[];
+  categories: readonly { name: string; count: number; full: boolean }[];
   down: ReadonlySet<string>;
   pointed: number | null;
   /** From here on the scene is what people see, or no longer. */
@@ -76,18 +77,23 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
   const looks = useEffectEvent((): KeyLook[] => {
     const set = colors.current;
     if (!set) return [];
-    return apps.map((app) => {
+    const keys = apps.map((app): KeyLook => {
       const picked = app.source !== null && down.has(app.id);
       const [cap = "#fff", legend = "#000"] = picked && app.source ? (set.sources[app.source] ?? []) : app.source ? set.key : set.off;
       return { cap, legend, picked };
     });
+    // A category with nothing left to pick lights up, like the chosen distro.
+    const groups = categories.map(({ full }): KeyLook => {
+      const [cap = "#000", legend = "#fff"] = full ? set.key : set.plain;
+      return { cap, legend, picked: full };
+    });
+    return [...keys, ...groups];
   });
 
-  /** Only apps have something to say. The keys of the categories come after them. */
   const pointTo = ({ x, y }: { x: number; y: number }) => {
     const index = scene.current?.keyAt(x, y) ?? null;
     if (canvas.current) canvas.current.style.cursor = index === null ? "" : "pointer";
-    onPoint(index !== null && index < apps.length ? index : null);
+    onPoint(index);
   };
   const finish = useEffectEvent((done: boolean) => {
     setReady(done);
@@ -200,7 +206,7 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [large, failed]);
 
-  useEffect(() => scene.current?.look(looks()), [apps, down, ready]);
+  useEffect(() => scene.current?.look(looks()), [apps, categories, down, ready]);
   useEffect(() => scene.current?.point(pointed), [pointed]);
 
   const limits = () => scene.current?.limits() ?? { least: 0, most: 0 };
@@ -272,15 +278,14 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
     drag.current = null;
     scene.current?.hold(null);
     if (!held || held.moved || event.type !== "pointerup") return;
-    if (held.index !== null && held.index >= apps.length) {
-      const category = held.index - apps.length;
-      scene.current?.hop(category);
-      // A mouse already moves the keyboard by itself.
-      if (event.pointerType !== "mouse") bringIn(held.index, 0.5);
-      return onPoint(null);
-    }
     onPoint(held.index);
-    if (held.index !== null) onPress(held.index);
+    if (held.index === null) return;
+    onPress(held.index);
+    const category = held.index - apps.length;
+    if (category < 0) return;
+    if (!categories[category]?.full) scene.current?.hop(category);
+    // A mouse already moves the keyboard by itself.
+    if (event.pointerType !== "mouse") bringIn(held.index, 0.5);
   };
 
   return (
