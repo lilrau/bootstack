@@ -303,7 +303,8 @@
   @media (width >= 1024px) {
     .hero-title {
       width: calc(var(--title-width) * 1em);
-      font-size: min(7rem, calc((79vw - 2 * var(--spacing-gutter) - 2rem) / var(--title-width)));
+      /* A low window keeps its height for the keyboard. */
+      font-size: min(7rem, max(3.5rem, 11svh), calc((79vw - 2 * var(--spacing-gutter) - 2rem) / var(--title-width)));
     }
   }
   @keyframes hero-system {
@@ -518,7 +519,7 @@
     /* The biggest keys that fit both the width and what the text leaves of the height. */
     .keyboard-case {
       --columns: var(--wide);
-      --pitch: max(28px, min(calc((100vw - 2 * var(--spacing-gutter) - 20px) / var(--wide)), calc((100svh - 500px) / 11)));
+      --pitch: max(28px, min(calc((100vw - 2 * var(--spacing-gutter) - 20px) / var(--wide)), calc((100svh - 556px) / 11)));
     }
     .keyboard-group {
       grid-template-columns: repeat(var(--wide), var(--pitch));
@@ -529,8 +530,29 @@
     .keycap[data-double~="wide"] {
       grid-column-end: span 2;
     }
+    /* Exactly one window. The flat keyboard may be higher, but nobody sees it anymore. */
+    .hero:has(> [data-solid]) {
+      height: calc(100svh - var(--spacing-header) + var(--below, 0px));
+      min-height: 0;
+    }
+    /* In the corner that the 3D keyboard leaves free. */
+    .dock {
+      justify-content: flex-end;
+    }
+    .dock-case {
+      margin-inline: var(--spacing-gutter);
+    }
     .dock-key {
       padding-inline: 0.875rem;
+    }
+    @media (height < 800px) {
+      .hero-copy {
+        padding-top: 0.25rem;
+        row-gap: 1rem;
+      }
+      .hero {
+        gap: 0.75rem;
+      }
     }
   }
 }

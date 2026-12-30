@@ -28,6 +28,8 @@ interface SceneCanvasProps {
 }
 
 const LARGE = "(min-width: 1024px)";
+/** Keys smaller than this say nothing anymore. A window too low for them scrolls instead. */
+const SMALLEST = 25;
 
 /** Not for those who asked for calm or for less data, nor for machines that would draw it without a graphics card. */
 function wanted(): boolean {
@@ -144,19 +146,22 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
       cleanups.push(() => hero.style.removeProperty("--below"));
       const measure = () => {
         const { width, height } = element.getBoundingClientRect();
-        return { width, height, own: Math.round(height - below), window: document.documentElement.clientHeight };
+        const seen = document.documentElement.clientHeight;
+        // A large screen shows exactly one window of it, whatever the flat keyboard would take.
+        return { width, own: large ? seen : Math.round(height - below), window: seen };
       };
       const fit = (seconds: number) => {
-        const { width, height, own, window: seen } = measure();
-        built.resize(width, height, seen);
+        const { width, own, window: seen } = measure();
+        built.resize(width, own + below, seen);
         const pose = heroPose(built, area, element, large);
-        below = Math.max(0, Math.round(built.lowest(pose) + 96 - own));
+        // A phone needs keys for a finger, and there the page scrolls too.
+        below = large && pose.pitch > SMALLEST + 0.1 ? 0 : Math.max(0, Math.round(built.lowest(pose) + 96 - own));
         hero.style.setProperty("--below", `${below}px`);
         built.resize(width, own + below, seen);
         built.move(pose, seconds);
       };
       let fitted = measure();
-      built.resize(fitted.width, fitted.height, fitted.window);
+      built.resize(fitted.width, element.getBoundingClientRect().height, fitted.window);
       built.look(looks(), true);
       built.move(flatPose(area, element));
       built.onFrame(frame);
@@ -224,7 +229,7 @@ export function SceneCanvas({ ref, apps, categories, down, pointed, onReady, onP
       bringIn(index, 0.12);
       // The browser would scroll to the flat key, which is somewhere else.
       const y = (scene.current?.restOf(index)?.y ?? 0) + (canvas.current?.getBoundingClientRect().top ?? 0);
-      const [top, bottom] = [150, window.innerHeight - 130];
+      const [top, bottom] = [130, window.innerHeight - (large ? 20 : 130)];
       if (y < top || y > bottom) window.scrollBy({ top: y < top ? y - top : y - bottom, behavior: "smooth" });
     },
   }));
@@ -320,5 +325,9 @@ function heroPose(scene: KeyboardScene, area: HTMLElement, canvas: HTMLElement, 
     const room = document.documentElement.clientHeight - 90 - (Math.max(...texts.map(({ y }) => y)) + box.top + window.scrollY);
     return scene.under({ pitch: Math.min(92, Math.max(54, room / 9.4)), tilt: 26, turn: 0 }, 8, texts);
   }
-  return scene.under({ pitch: Math.max(44, box.width / 27), tilt: 44, turn: -16 }, box.width * 0.05, texts);
+  const seen = document.documentElement.clientHeight;
+  const dock = document.querySelector(".dock-case")?.getBoundingClientRect();
+  // The distros rest at the lower edge of the window, wherever the page is scrolled to.
+  const floor = [{ x: 0, y: seen - 6 }, ...(dock ? [{ x: dock.left - box.left - 8, y: seen - dock.height - 24 }] : [])];
+  return scene.between({ tilt: 50, turn: -13 }, box.width * 0.04, texts, floor, [SMALLEST, box.width / 25]);
 }

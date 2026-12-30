@@ -30,7 +30,7 @@ export function Hero() {
             {title[1]}
           </span>
         </h1>
-        <p data-clear className="max-w-[40ch] text-pretty text-lead lg:max-w-[26ch] lg:self-start lg:justify-self-end lg:pt-2">
+        <p data-clear className="max-w-[40ch] text-pretty text-lead lg:max-w-[32ch] lg:self-start lg:justify-self-end lg:pt-2">
           {copy.hero.lead}
         </p>
         <div data-clear className="flex w-fit flex-wrap items-center gap-x-7 gap-y-3">

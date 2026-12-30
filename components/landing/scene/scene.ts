@@ -24,7 +24,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import type { KeyboardLayout } from "../keyboard/layout";
 import { KEY_HEIGHT, keyGeometry } from "./key-shape";
 import { drawLegends, LOGO, WORD } from "./legends";
-import { FIELD_OF_VIEW, lowest, placeOf, projectBy, slideLimits, under, type Pose } from "./pose";
+import { between, FIELD_OF_VIEW, lowest, placeOf, projectBy, slideLimits, under, type Pose } from "./pose";
 
 /*
  * The keyboard as an object on a floor. One unit is the width of a key, and the
@@ -365,6 +365,9 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     },
     /** The highest pose at an angle that leaves the texts above it readable. */
     under: (angle: Pick<Pose, "pitch" | "tilt" | "turn">, left: number, texts: readonly { x: number; y: number }[]) => under(angle, size, layout, left, texts),
+    /** The largest pose at an angle that shows every app between the texts and the floor. */
+    between: (angle: Pick<Pose, "tilt" | "turn">, left: number, texts: readonly { x: number; y: number }[], floor: readonly { x: number; y: number }[], range: readonly [number, number]) =>
+      between(angle, size, layout, left, texts, floor, range),
     /** How far down it reaches in a pose, in CSS pixels of the canvas. */
     lowest: (pose: Pose) => lowest(pose, size, layout),
     /** Goes to a pose in some seconds, or at once. */

@@ -61,6 +61,40 @@ export function under(angle: Pick<Pose, "pitch" | "tilt" | "turn">, size: Size, 
   return pose;
 }
 
+/**
+ * The largest keyboard that fits between the text and what is under it, with
+ * every app in view. `floor` are the places its near row of apps has to stay above.
+ */
+export function between(
+  angle: Pick<Pose, "tilt" | "turn">,
+  size: Size,
+  keyboard: { columns: number; rows: number },
+  left: number,
+  texts: readonly { x: number; y: number }[],
+  floor: readonly { x: number; y: number }[],
+  [smallest, largest]: readonly [number, number],
+): Pose {
+  const fits = (pose: Pose) => {
+    const place = placeOf(pose, size);
+    // The last row has no apps, so it may go behind the distros.
+    const ends = [-1, 1].map((side) => new Vector3((side * keyboard.columns) / 2, 0, keyboard.rows / 2 - 1));
+    // So large that it goes past the eye, where its place in the window means nothing.
+    if (ends.some((end) => end.clone().applyMatrix4(place).z >= 0)) return false;
+    const [from, to] = ends.map((end) => projectBy(place, size, end));
+    if (!from || !to) return false;
+    return floor.every(({ x, y }) => from.y + ((to.y - from.y) / (to.x - from.x)) * (x - from.x) <= y);
+  };
+  const at = (pitch: number) => under({ ...angle, pitch }, size, keyboard, left, texts);
+  let [low, high] = [smallest, largest];
+  if (fits(at(high))) return at(high);
+  for (let step = 0; step < 12; step += 1) {
+    const middle = (low + high) / 2;
+    if (fits(at(middle))) low = middle;
+    else high = middle;
+  }
+  return at(low);
+}
+
 /** How far the keyboard can slide to each side: until its end is in view, and not at all if it already is. */
 export function slideLimits(pose: Pose, size: Size, keyboard: { columns: number; rows: number }) {
   const margin = Math.min(48, size.width * 0.05);

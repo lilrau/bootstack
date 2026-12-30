@@ -1,7 +1,7 @@
 import { Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { KEY_HEIGHT } from "../../components/landing/scene/key-shape";
-import { lowest, placeOf, projectBy, slideLimits, under } from "../../components/landing/scene/pose";
+import { between, lowest, placeOf, projectBy, slideLimits, under } from "../../components/landing/scene/pose";
 
 const KEYBOARD = { columns: 32, rows: 9 };
 const FAR = (KEYBOARD.rows + 0.75) / 2;
@@ -69,5 +69,32 @@ describe("where the 3D keyboard stands", () => {
         if (seen.x >= 0 && seen.x <= size.width) expect(seen.y).toBeLessThanOrEqual(lowest(pose, size, KEYBOARD) + 0.5);
       }
     }
+  });
+
+  it.each([
+    [1366, 650],
+    [1440, 900],
+    [2560, 1300],
+  ])("shows every app between the text and the distros, as large as it can, at %i×%i", (width, height) => {
+    const size = { width, height };
+    const texts = [
+      { x: width * 0.25, y: 320 },
+      { x: width * 0.97, y: 180 },
+    ];
+    const floor = [
+      { x: 0, y: height - 6 },
+      { x: width - 820, y: height - 80 },
+    ];
+    const fit = (largest: number) => between({ tilt: 50, turn: -13 }, size, KEYBOARD, width * 0.04, texts, floor, [15, largest]);
+    // How much is left between the near row of apps and what is under it.
+    const room = (pose: ReturnType<typeof fit>) => {
+      const place = placeOf(pose, size);
+      const [from, to] = [-1, 1].map((side) => projectBy(place, size, new Vector3((side * KEYBOARD.columns) / 2, 0, KEYBOARD.rows / 2 - 1)));
+      if (!from || !to) throw new Error("No edge");
+      return Math.min(...floor.map(({ x, y }) => y - (from.y + ((to.y - from.y) / (to.x - from.x)) * (x - from.x))));
+    };
+    expect(room(fit(400))).toBeGreaterThanOrEqual(0);
+    expect(room(fit(400))).toBeLessThan(2);
+    expect(fit(20).pitch).toBe(20);
   });
 });

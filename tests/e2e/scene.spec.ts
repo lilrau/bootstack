@@ -99,6 +99,20 @@ test("every key of the 3D keyboard can be reached, also those under the window",
   await expect(corner).toHaveAttribute("aria-selected", "true");
 });
 
+test("a large window is exactly the first screen, with every app of the 3D keyboard in it", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 720 });
+  await allowSoftware(page);
+  await page.goto("/");
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+  await settle(page);
+  expect(await canvas(page).evaluate((element) => element.getBoundingClientRect().height)).toBe(720);
+  await page.getByRole("group", { name: "Web" }).getByRole("option").last().focus();
+  const ring = await page.getByTestId("key-ring").boundingBox();
+  expect(ring?.y).toBeGreaterThan(300);
+  expect((ring?.y ?? 0) + (ring?.height ?? 0)).toBeLessThanOrEqual(720);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test("whoever asks for less motion gets the flat keyboard, without the code of the scene", async ({ page }) => {
   await allowSoftware(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
