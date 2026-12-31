@@ -6,7 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/toaster";
 import "@/app/globals.css";
 
-/** Only the builder writes in it, and preloads it itself. The landing page has another one. */
+/** Only the builder writes in it. Not preloaded: the landing page would fetch it too, which has another font, because it fetches the builder ahead. */
 const sans = Special_Gothic({ subsets: ["latin", "latin-ext"], axes: ["wdth"], variable: "--font-special-gothic", adjustFontFallback: false, preload: false });
 const mono = Martian_Mono({ subsets: ["latin"], axes: ["wdth"], variable: "--font-martian-mono" });
 

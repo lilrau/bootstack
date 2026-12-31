@@ -583,7 +583,12 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   place3d();
   renderer.shadowMap.needsUpdate = true;
   // The graphics card translates the materials by itself, if somebody waits for it.
-  await renderer.compileAsync(scene, camera);
+  // Without this extension three.js would wait for nothing, and complain about it in the console.
+  if (renderer.extensions.has("KHR_parallel_shader_compile")) await renderer.compileAsync(scene, camera);
+  else {
+    renderer.compile(scene, camera);
+    await breathe();
+  }
 
   return {
     /** The canvas may be higher than the window. */
