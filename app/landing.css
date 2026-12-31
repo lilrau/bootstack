@@ -40,7 +40,6 @@
   --scene: #d13f08;
   /* All text on the floor. There is no softer one: size and weight make the hierarchy. */
   --scene-ink: var(--white);
-  --scene-line: color-mix(in srgb, var(--scene-ink) 38%, transparent);
   --scene-shadow: color-mix(in srgb, var(--scene) 62%, #000);
 
   /* The keyboard. Keys nobody picked are neutral, so that color still only means where an app comes from. */
@@ -124,7 +123,6 @@
 
   --color-scene: var(--scene);
   --color-scene-ink: var(--scene-ink);
-  --color-scene-line: var(--scene-line);
   --color-rail: var(--rail);
   --color-rail-ink: var(--rail-ink);
   --color-rail-soft: var(--rail-soft);
@@ -175,7 +173,6 @@
   /* A key goes down fast and comes back with a little spring. Nothing else overshoots. */
   --ease-press: cubic-bezier(0.3, 0, 0.6, 1);
   --ease-release: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --ease-travel: cubic-bezier(0.65, 0, 0.2, 1);
 }
 
 [data-scene] {
@@ -183,13 +180,10 @@
   --time-release: 280ms;
   --time-label: 140ms;
   --time-scene: 700ms;
-  /* Between one key and the next, when a change runs over the keyboard. */
-  --time-wave: 14ms;
 
   /* How far a key stands out of the case, up, down and picked. */
   --key-rise: 6px;
   --key-pressed: 1px;
-  --key-picked: 9px;
 
   /* From back to front. The builder starts its own order at 10. */
   --layer-stage: 0;
