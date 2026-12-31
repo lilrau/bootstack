@@ -195,6 +195,9 @@
       background-color var(--time-scene) var(--ease-out),
       color 200ms var(--ease-out);
   }
+  .floor > header {
+    position: sticky;
+  }
   /* Links that stand on the floor itself. */
   .floor-link:hover {
     text-decoration-thickness: 3px;
@@ -1012,6 +1015,17 @@
     }
     .hero {
       gap: 0.5rem;
+    }
+  }
+  /* A page at 400% zoom. Nothing stays in the window, because it would fill it. */
+  @media (max-height: 480px) and (width < 560px) {
+    .floor > header {
+      position: static;
+    }
+    .dock {
+      position: static;
+      height: auto;
+      padding-block: 1rem 2rem;
     }
   }
   /* Small phones: the keyboard matters more than the words about it. */

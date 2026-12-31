@@ -340,12 +340,51 @@ test("the first Tab offers to skip the header", async ({ page }) => {
 });
 
 for (const path of ["/", "/pt"]) {
-  test(`${path} has no accessibility violations`, async ({ page }) => {
+  test(`${path} has no accessibility violations, whatever the distro`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
     await expectAccessible(page);
+    await key(page, "Git").click();
+    await key(page, "Firefox").click();
+    // The keys themselves are the same on every floor, and scanning all of them again takes long.
+    for (const entry of await distros(page).getByRole("button").all()) {
+      await entry.click();
+      for (const part of ["header", ".hero-copy", ".story-steps", ".dock", ".signature"]) await expectAccessible(page, part);
+    }
   });
 }
+
+test("the Tab key goes through the whole page, and never to something out of sight", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/pt");
+  const names: string[] = [];
+  for (;;) {
+    await page.keyboard.press("Tab");
+    const at = await page.evaluate(() => {
+      const element = document.activeElement;
+      if (!element || element === document.body) return null;
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      const found = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+      return { name: element.ariaLabel ?? element.textContent ?? "", inside: top >= 0 && bottom <= innerHeight + 1, free: element.contains(found) || !!found?.contains(element) };
+    });
+    if (!at || names.length > 60) break;
+    expect(at, at.name).toMatchObject({ inside: true, free: true });
+    names.push(at.name);
+  }
+  expect(names[0]).toBe("Pular para o conteúdo");
+  expect(names).toEqual(expect.arrayContaining(["Já tenho uma lista de pacotes", "openSUSE", "Portfólio", "Copiar o comando", "Documentação"]));
+  // The keyboard is one stop, whatever its size.
+  expect(names.length).toBeLessThan(45);
+});
+
+test("the page fits a window at 400% zoom", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 256 });
+  await page.goto("/pt");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  // Without anything over the way to the builder.
+  await page.getByRole("banner").getByRole("link", { name: "Abrir o builder" }).click();
+  await expect(page).toHaveURL(/dashboard/);
+});
 
 // Without the shared fixture, which fails on any 404.
 plain("an unknown address offers a way back", async ({ page }) => {

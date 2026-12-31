@@ -12,7 +12,7 @@ export function Header() {
   const copy = useCopy();
   const locale = useLocale();
   return (
-    <header className="sticky top-0 z-(--layer-header) h-(--spacing-header) bg-scene transition-[background-color] duration-(--time-scene)">
+    <header className="top-0 z-(--layer-header) h-(--spacing-header) bg-scene transition-[background-color] duration-(--time-scene)">
       <div className="flex h-full items-center gap-2 px-gutter sm:gap-5">
         <Link href={LOCALES[locale].path} aria-label={copy.home} className="floor-link mr-auto flex rounded-sm">
           <Logo className="text-lg font-bold max-sm:[&>span]:hidden short:[&>span]:hidden" />
