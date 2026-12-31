@@ -104,6 +104,13 @@ const FASTEST = 2.2;
 /** How far the camera may step back from the rails, as shares of the size of a key. */
 const ZOOMS = [1, 0.94, 0.88, 0.82, 0.76, 0.7, 0.64];
 
+/** Lets the page answer to somebody between two pieces of a long work. */
+const breathe = () => new Promise<void>((done) => setTimeout(done, 0));
+
+/** Milliseconds for a frame that is too slow, and how many of them it takes to draw fewer pixels. */
+const SLOW = 40;
+const TOO_MANY = 12;
+
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
@@ -112,6 +119,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   const words = [...new Set(["", ...layout.plain.map((key) => key.legend), ...categories])];
   const [legends] = await Promise.all([drawLegends(apps, words, fontFamily, light ? 2048 : 4096), document.fonts.load(`condensed 600 48px ${codeFamily}`)]);
 
+  await breathe();
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NoToneMapping;
@@ -125,6 +133,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.42;
   environment.dispose();
+  await breathe();
 
   const sun = new DirectionalLight("#ffffff", 2.1);
   const SUN = new Vector3(-11, 19, -7);
@@ -260,6 +269,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   let pan = 0;
   let panTarget = 0;
 
+  await breathe();
   /* The story on the way down the page. */
   const tale = createTale({ scene, light, fonts: { text: fontFamily, code: codeFamily }, colors, widthOf: (app) => layout.apps[app]?.width ?? 1 });
   // Near the left end of the space bar, where nothing covers it.
@@ -402,9 +412,22 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   let disposed = false;
   let visible = true;
 
+  /** Pixels per CSS pixel. A graphics card that is not up to it gets less of them, down to one. */
+  let share = 1;
+  let slow = 0;
+  const density = () => Math.max(1, Math.min(window.devicePixelRatio, 2) * share);
+  const keepUp = (took: number) => {
+    slow = took > SLOW ? slow + 1 : Math.max(0, slow - 1);
+    if (slow < TOO_MANY || density() === 1) return;
+    slow = 0;
+    share *= 0.7;
+    renderer.setPixelRatio(density());
+  };
+
   const draw = (now: number) => {
     frame = 0;
     if (disposed || !visible) return;
+    if (last) keepUp(now - last);
     const step = Math.min(0.034, last ? (now - last) / 1000 : 0.016);
     last = now;
     let busy = false;
@@ -559,6 +582,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   canvas.addEventListener("webglcontextlost", lost);
   place3d();
   renderer.shadowMap.needsUpdate = true;
+  // The graphics card translates the materials by itself, if somebody waits for it.
+  await renderer.compileAsync(scene, camera);
 
   return {
     /** The canvas may be higher than the window. */
@@ -566,7 +591,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       size.width = width;
       size.height = windowHeight;
       canvasHeight = height;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(density());
       renderer.setSize(width, height, false);
       camera.aspect = width / windowHeight;
       camera.setViewOffset(width, windowHeight, 0, 0, width, height);

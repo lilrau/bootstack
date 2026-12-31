@@ -6,6 +6,25 @@
  * pair that has to be readable, and fails when a distro or a source has no color.
  */
 
+/* As wide and as high as National Park, so that nothing moves when that arrives. */
+@font-face {
+  font-family: "National Park Fallback";
+  src: local("Arial"), local("Liberation Sans");
+  size-adjust: 102%;
+  ascent-override: 101%;
+  descent-override: 29.4%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "National Park Fallback";
+  font-weight: 700 900;
+  src: local("Arial Bold"), local("Liberation Sans Bold");
+  size-adjust: 102.6%;
+  ascent-override: 100.4%;
+  descent-override: 29.2%;
+  line-gap-override: 0%;
+}
+
 /* Registered, so that the whole page fades from one distro to the next. */
 @property --scene {
   syntax: "<color>";
@@ -101,7 +120,7 @@
 }
 
 @theme inline {
-  --font-landing: var(--font-national-park), system-ui, sans-serif;
+  --font-landing: var(--font-national-park), "National Park Fallback", system-ui, sans-serif;
 
   --color-scene: var(--scene);
   --color-scene-ink: var(--scene-ink);
@@ -185,6 +204,10 @@
     scrollbar-width: none;
     /* Where a phone shows what is beyond the end of the page. */
     background: #1c1c20;
+    /* What is outside of the floor would load the font of the builder for a few hidden words. */
+    body {
+      font-family: system-ui, sans-serif !important;
+    }
   }
   .floor {
     position: relative;

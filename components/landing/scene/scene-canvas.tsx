@@ -161,8 +161,8 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
           large ? WIDE : STRIP,
         ),
         categories: categories.map(({ name }) => name),
-        fontFamily: getComputedStyle(element).fontFamily,
-        // Without its fallback, which is a local font that many machines lack, and then loading it fails.
+        // Without their fallbacks, which are local fonts that many machines lack, and then loading them fails.
+        fontFamily: getComputedStyle(element).fontFamily.split(",")[0] || "sans-serif",
         codeFamily: getComputedStyle(document.documentElement).getPropertyValue("--font-martian-mono").split(",")[0] || "monospace",
         colors: { case: set.case, ink: set.ink, plain: set.plain, enter: set.enter },
         light: !large,
