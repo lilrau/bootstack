@@ -232,6 +232,11 @@ source, get the real commands in front of them, and end as a small keyboard whos
 animation explains the product, so each step needs one title and one sentence. It replaced a wall of colored squares that
 nobody knew they could press, and six sections about features.
 
+**The page is signed with a keyboard, too.** After Enter the camera goes on to one last keyboard, where the penguin types the name of
+the author and the contacts are the keys of the last row. Its letters have the colors of the sources without meaning them: no app is
+near them, and by then the color of a key has said what it had to. The letters go down under a pointer and under the same keys of a
+real keyboard. Phones and people who want less motion see the same keyboard from above.
+
 **three.js is back, for the landing page only.** It is loaded after the text, never asked for by those who want less motion or
 less data, and never by a machine without a graphics card. Everything it shows exists in HTML first: the keyboard, the rails and
 the Enter key are real, and the scene is drawn over them. What the scene downloads is about 150 KB. It draws only while something

@@ -1,30 +1,36 @@
-import type { CSSProperties } from "react";
 import { COPY, type Locale } from "@/lib/copy";
 import { AUTHOR } from "@/lib/site";
-import { TypedName } from "./typed-name";
+import { CONTACTS } from "./author";
+import { NameBoard } from "./name-board";
 
-const LINKS = Object.entries(AUTHOR.links) as [keyof typeof AUTHOR.links, string][];
-
-/** Who made this, right after the story ends. */
+/** Who made this: the last keyboard of the story, with a name on it. */
 export function Signature({ locale }: { locale: Locale }) {
   const { by, text, contacts } = COPY[locale].signature;
   return (
-    <section id="author" tabIndex={-1} aria-labelledby="author-title" className="signature">
-      <h2 id="author-title">
-        <span className="block text-lead">{by} </span>
-        <TypedName name={AUTHOR.name} />
-      </h2>
-      <div className="signature-end">
-        <ul className="contacts">
-          {LINKS.map(([id, href], index) => (
-            <li key={id} style={{ "--i": index } as CSSProperties}>
-              <a href={href} className="contact">
-                {contacts[id]}
-              </a>
-            </li>
-          ))}
-        </ul>
-        <p className="max-w-[24ch] text-lead text-pretty">{text}</p>
+    <section id="author" tabIndex={-1} aria-labelledby="author-title" className="moment signature">
+      <div className="moment-inner">
+        <div className="moment-copy">
+          <h2 id="author-title" data-clear className="text-moment">
+            {by} <span className="sr-only">{AUTHOR.name}</span>
+          </h2>
+          <p className="text-lead text-pretty">
+            {text}
+          </p>
+        </div>
+        <div className="moment-flat">
+          <div className="name-case">
+            <NameBoard name={AUTHOR.name} />
+            <ul className="contacts">
+              {CONTACTS.map(([id, href]) => (
+                <li key={id}>
+                  <a href={href} className="contact">
+                    <span>{contacts[id]}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </div>
     </section>
   );

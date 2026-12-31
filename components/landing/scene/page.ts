@@ -40,7 +40,7 @@ function placeLeft(): number | null {
 
 /** Turns the page into the stage of the story, and tells the scene how far somebody has scrolled. */
 export function followPage(scene: KeyboardScene, hero: HTMLElement, onTravel: (progress: number) => void): () => void {
-  const page = hero.parentElement as HTMLElement;
+  const page = hero.closest(".story") as HTMLElement;
   // The steps get higher, or lower again. Whoever is reading one stays with it, and so does whoever is past all of them.
   const toggle = (on: boolean) => {
     const reading = stepsOf().findLastIndex((step) => step.getBoundingClientRect().top < window.innerHeight / 2);
@@ -58,11 +58,14 @@ export function followPage(scene: KeyboardScene, hero: HTMLElement, onTravel: (p
     const progress = progressOf(steps, window.scrollY, document.documentElement.clientHeight);
     scene.go(progress, now);
     onTravel(progress);
+    // The distros and the index belong to the setup, not to who made this.
+    page.toggleAttribute("data-signed", progress > 4.05);
     for (const [index, step] of stepsOf().entries()) {
       if (index === 0) continue;
       const off = progress - index;
       // The words come when the things they are about are almost there, and leave before they go.
-      step.toggleAttribute("data-now", Math.abs(off) < NEAR);
+      // The penguin comes past the name of the last one, which waits for that.
+      step.toggleAttribute("data-now", Math.abs(off) < (step.id === "author" ? NEAR / 3 : NEAR));
       // From here on the last step leaves with the page.
       step.toggleAttribute("data-there", off === 0);
     }
@@ -93,37 +96,59 @@ export function followPage(scene: KeyboardScene, hero: HTMLElement, onTravel: (p
   sizes.observe(page);
   window.addEventListener("scroll", onScroll, { passive: true });
 
-  const enter = page.querySelector<HTMLElement>(".enter-key");
   const how = { pointerenter: "over", pointerleave: "off", pointerdown: "down", pointerup: "over" } as const;
-  const touch = (event: Event) => scene.press(how[event.type as keyof typeof how]);
-  for (const type of Object.keys(how)) enter?.addEventListener(type, touch);
-  // It is painted by the scene, so the browser would not know where to scroll for it.
-  const show = () => {
-    if (!enter?.hasAttribute("data-here")) document.getElementById("enter")?.scrollIntoView({ behavior: "instant" });
+  const links = [...page.querySelectorAll<HTMLElement>(".enter-key, .contact")];
+  const cleanups = links.map((link) => {
+    const contact = [...page.querySelectorAll(".contact")].indexOf(link);
+    const touch = (event: Event) => {
+      const state = how[event.type as keyof typeof how];
+      if (contact < 0) scene.press(state);
+      else scene.pressContact(contact, state);
+    };
+    // It is painted by the scene, so the browser would not know where to scroll for it.
+    const show = () => {
+      if (!link.hasAttribute("data-here")) link.closest(".moment")?.scrollIntoView({ behavior: "instant" });
+    };
+    for (const type of Object.keys(how)) link.addEventListener(type, touch);
+    link.addEventListener("focusin", show);
+    return () => {
+      for (const type of Object.keys(how)) link.removeEventListener(type, touch);
+      link.removeEventListener("focusin", show);
+      link.removeAttribute("style");
+      link.removeAttribute("data-here");
+    };
+  });
+  // The name can be typed, too. Nothing is kept from the page: these keys mean nothing else here.
+  const onKeyDown = ({ key, repeat, ctrlKey, metaKey, altKey }: KeyboardEvent) => {
+    if (!repeat && !ctrlKey && !metaKey && !altKey && !document.activeElement?.closest("input, textarea, [role=listbox]")) scene.type(key);
   };
-  enter?.addEventListener("focusin", show);
+  const onKeyUp = () => scene.releaseLetters();
+  window.addEventListener("keydown", onKeyDown);
+  window.addEventListener("keyup", onKeyUp);
   return () => {
     sizes.disconnect();
     window.removeEventListener("pagehide", leave);
     if (!page.isConnected) leave();
     window.removeEventListener("scroll", onScroll);
-    for (const type of Object.keys(how)) enter?.removeEventListener(type, touch);
-    enter?.removeEventListener("focusin", show);
+    window.removeEventListener("keydown", onKeyDown);
+    window.removeEventListener("keyup", onKeyUp);
     toggle(false);
-    enter?.removeAttribute("style");
-    enter?.removeAttribute("data-here");
+    page.removeAttribute("data-signed");
+    for (const cleanup of cleanups) cleanup();
     for (const step of stepsOf()) for (const name of ["data-now", "data-there"]) step.removeAttribute(name);
   };
 }
 
-/** The real link lies exactly over the key of the scene. */
-export function placeEnter(scene: KeyboardScene | null) {
-  const link = document.querySelector<HTMLElement>("[data-stage] .enter-key");
-  if (!link) return;
-  const spot = scene?.enterSpot();
-  link.toggleAttribute("data-here", !!spot);
-  if (!spot) return;
-  Object.assign(link.style, { left: `${spot.x - spot.width / 2}px`, top: `${spot.y - spot.height / 2}px`, width: `${spot.width}px`, height: `${spot.height}px`, rotate: `${spot.angle}deg` });
+/** The real links lie exactly over the keys of the scene. */
+export function placeLinks(scene: KeyboardScene | null) {
+  const place = (link: HTMLElement | null | undefined, spot: ReturnType<KeyboardScene["enterSpot"]> | undefined) => {
+    if (!link) return;
+    link.toggleAttribute("data-here", !!spot);
+    if (spot) Object.assign(link.style, { left: `${spot.x - spot.width / 2}px`, top: `${spot.y - spot.height / 2}px`, width: `${spot.width}px`, height: `${spot.height}px`, rotate: `${spot.angle}deg` });
+  };
+  place(document.querySelector<HTMLElement>("[data-stage] .enter-key"), scene?.enterSpot());
+  const spots = scene?.contactSpots();
+  for (const [index, link] of document.querySelectorAll<HTMLElement>("[data-stage] .contact").entries()) place(link, spots?.[index]);
 }
 
 /** What the text of every step, the distros and the index leave free of the window. */
@@ -149,5 +174,8 @@ export function framesOf(width: number, height: number): Frames {
   };
   const under = (id: string) => ({ ...sides, above: [{ left: 0, right: width, y: 84 }, ...textsOf(id).map(({ left, right, bottom }) => ({ left, right: right + 24, y: bottom + 22 }))], below: floor });
   const press = { ...sides, above: [{ left: 0, right: width, y: 92 }], below: [...floor, ...textsOf("enter").map(({ left, right, top }) => ({ left, right: right + 24, y: top - 20 }))] };
-  return [under("plan"), under("script"), under("ready"), press];
+  const text = boxOf(document.querySelector("#author .moment-copy p"));
+  // Neither the distros nor the index are there anymore.
+  const author = { left: gutter, right: width - gutter, above: under("author").above, below: [{ left: 0, right: width, y: height - 40 }, { left: text.left - 24, right: width, y: height - 40 - text.height - 20 }] };
+  return [under("plan"), under("script"), under("ready"), press, author];
 }

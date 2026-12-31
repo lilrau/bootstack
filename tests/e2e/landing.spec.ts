@@ -298,7 +298,7 @@ test("the name fits its line on every screen", async ({ page }) => {
   await page.goto("/");
   for (const width of [320, 390, 639, 640, 1024, 1440, 2560]) {
     await page.setViewportSize({ width, height: 900 });
-    const words = await page.locator(".typed-word").evaluateAll((found) => found.map((word) => word.getBoundingClientRect().right));
+    const words = await page.locator(".name-case, .name-key").evaluateAll((found) => found.map((key) => key.getBoundingClientRect().right));
     expect(Math.max(...words), `at ${width}px`).toBeLessThanOrEqual(width);
   }
 });

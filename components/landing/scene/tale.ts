@@ -22,8 +22,8 @@ export interface Tale {
   distro: string;
 }
 
-/** The part of the window that each step leaves free: plan, script, ready and enter. */
-export type Frames = readonly [plan: Frame, script: Frame, ready: Frame, enter: Frame];
+/** The part of the window that each step leaves free: plan, script, ready, enter, and the name at the end. */
+export type Frames = readonly [plan: Frame, script: Frame, ready: Frame, enter: Frame, author: Frame];
 
 interface TaleOptions {
   scene: Scene;

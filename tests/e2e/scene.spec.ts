@@ -23,10 +23,11 @@ async function allowSoftware(page: Page) {
       const value: unknown = parameter.call(this, name);
       return typeof value === "string" && value.includes("SwiftShader") ? "A graphics card" : value;
     };
-    const draw = gl.drawElementsInstanced;
+    // The keys. What the light of the room is made of has an index, and is only drawn once.
+    const draw = gl.drawArraysInstanced;
     const counter = window as unknown as { draws: number };
     counter.draws = 0;
-    gl.drawElementsInstanced = function (...values) {
+    gl.drawArraysInstanced = function (...values) {
       counter.draws += 1;
       draw.apply(this, values);
     };
@@ -197,6 +198,38 @@ test("Enter works as soon as the small keyboard is closed, and stays under a poi
   expect(await key.boundingBox()).toEqual(before);
   await page.mouse.click(x, y);
   await expect(page).toHaveURL(/dashboard/);
+});
+
+test("the story ends at the name of the author, with every contact on its key", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 640 });
+  await allowSoftware(page);
+  await page.goto("/");
+  await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
+  await page.evaluate(() => document.getElementById("author")?.scrollIntoView({ behavior: "instant" }));
+  const contacts = page.locator(".contact");
+  await expect(contacts.first()).toHaveAttribute("data-here", "", { timeout: 30_000 });
+  await settle(page);
+  // Nothing of the setup lies over it.
+  await expect(page.locator(".dock-case")).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Steps" })).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Designed and built by Raul Souza" })).toBeInViewport();
+  // The camera stands still, so a second look finds each link in the same place, and nothing over it.
+  const found = await contacts.evaluateAll((links) =>
+    links.map((link) => {
+      const { left, right, top, bottom } = link.getBoundingClientRect();
+      return { name: link.textContent, inside: left > 0 && right < innerWidth && top > 72 && bottom < innerHeight, free: link.contains(document.elementFromPoint((left + right) / 2, (top + bottom) / 2)) };
+    }),
+  );
+  expect(found).toEqual(["Portfolio", "LinkedIn", "GitHub", "Email"].map((name) => ({ name, inside: true, free: true })));
+  // A letter of the name goes down with the same key of a real keyboard, and then the scene rests again.
+  const still = await draws(page);
+  await page.keyboard.press("z");
+  await expect.poll(() => draws(page), { timeout: 20_000 }).toBeGreaterThan(still);
+  // Further down the keys are gone, and so are their links.
+  const before = await contacts.first().boundingBox();
+  await page.evaluate(() => window.scrollBy({ top: 500, behavior: "instant" }));
+  const height = await page.evaluate(() => (document.querySelector(".story")?.getBoundingClientRect().bottom ?? 0) - innerHeight);
+  await expect.poll(async () => ((await contacts.first().boundingBox())?.y ?? 0) - (before?.y ?? 0)).toBeCloseTo(Math.min(0, height), 0);
 });
 
 test("the scene ends with the story", async ({ page }) => {

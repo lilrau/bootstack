@@ -2,10 +2,12 @@
 
 import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from "react";
 import { createPortal } from "react-dom";
-import type { LandingApp } from "../context";
+import { AUTHOR } from "@/lib/site";
+import { CONTACTS, LETTERS } from "../author";
+import { type LandingApp, useCopy } from "../context";
 import type { Spot } from "../keyboard/key-label";
 import { layoutKeyboard, STRIP, WIDE } from "../keyboard/layout";
-import { followPage, framesOf, placeEnter } from "./page";
+import { followPage, framesOf, placeLinks } from "./page";
 import type { Pose } from "./pose";
 import type { KeyboardScene, KeyLook } from "./scene";
 import { STAGE_ID } from "./stage-id";
@@ -73,6 +75,7 @@ function readColors(element: HTMLElement) {
 const floorColor = (element: HTMLElement) => getComputedStyle(element).getPropertyValue("--scene").trim();
 
 export function SceneCanvas({ ref, apps, categories, down, story, pointed, onReady, onPoint, onPress, onFrame }: SceneCanvasProps) {
+  const { signature } = useCopy();
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<KeyboardScene | null>(null);
   const colors = useRef<ReturnType<typeof readColors> | null>(null);
@@ -106,8 +109,10 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
   });
 
   const pointTo = ({ x, y }: { x: number; y: number }) => {
-    const index = scene.current?.keyAt(x, y) ?? null;
-    if (canvas.current) canvas.current.style.cursor = index === null || away ? "" : "pointer";
+    const letter = scene.current?.letterAt(x, y) ?? null;
+    scene.current?.pointLetter(letter);
+    const index = letter === null ? (scene.current?.keyAt(x, y) ?? null) : null;
+    if (canvas.current) canvas.current.style.cursor = letter === null && (index === null || away) ? "" : "pointer";
     onPoint(index);
   };
   const finish = useEffectEvent((done: boolean) => {
@@ -117,7 +122,7 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
   const frame = useEffectEvent(() => {
     if (mouse.current) pointTo(mouse.current);
     onFrame();
-    placeEnter(scene.current);
+    placeLinks(scene.current);
   });
   const tellStory = useEffectEvent(() => story);
   const travel = useEffectEvent((progress: number) => {
@@ -164,7 +169,8 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
         // Without their fallbacks, which are local fonts that many machines lack, and then loading them fails.
         fontFamily: getComputedStyle(element).fontFamily.split(",")[0] || "sans-serif",
         codeFamily: getComputedStyle(document.documentElement).getPropertyValue("--font-martian-mono").split(",")[0] || "monospace",
-        colors: { case: set.case, ink: set.ink, plain: set.plain, enter: set.enter },
+        colors: { case: set.case, ink: set.ink, plain: set.plain, enter: set.enter, letters: LETTERS.map((source) => set.sources[source] ?? set.key) },
+        author: { name: AUTHOR.name, contacts: CONTACTS.map(([id]) => signature.contacts[id]) },
         light: !large,
         decorated: staged,
         onLost: () => setFailed(true),
@@ -306,9 +312,11 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
 
   const onPointerDown = (event: PointerEvent) => {
     if (event.button !== 0) return;
+    const { x, y } = at(event);
+    const letter = scene.current?.letterAt(x, y) ?? null;
+    if (letter !== null) scene.current?.holdLetter(letter);
     // Further down the keys only say what they are.
     if (away) return;
-    const { x, y } = at(event);
     const index = scene.current?.keyAt(x, y) ?? null;
     drag.current = { x: event.clientX, pan: pan.current, moved: false, index };
     scene.current?.hold(index !== null && (index >= apps.length || apps[index]?.source) ? index : null);
@@ -318,6 +326,7 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
     const held = drag.current;
     drag.current = null;
     scene.current?.hold(null);
+    scene.current?.releaseLetters();
     if (!held || held.moved || event.type !== "pointerup") return;
     onPoint(held.index);
     if (held.index === null) return;
@@ -339,6 +348,7 @@ export function SceneCanvas({ ref, apps, categories, down, story, pointed, onRea
       onPointerLeave={(event) => {
         if (event.pointerType === "touch") return;
         mouse.current = null;
+        scene.current?.pointLetter(null);
         onPointerUp(event);
         onPoint(null);
       }}

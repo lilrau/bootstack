@@ -25,6 +25,7 @@ import type { KeyboardLayout } from "../keyboard/layout";
 import { KEY_HEIGHT, keyGeometry } from "./key-shape";
 import { drawLegends, LOGO, WORD } from "./legends";
 import { between, type Block, FIELD_OF_VIEW, lowest, mixShots, placeOf, placeShot, projectBy, slideLimits, under, type Pose, type Shot } from "./pose";
+import { createAuthor, TOP } from "./author";
 import { createDecor, type Eye } from "./decor";
 import { blockAt, findSpot, type View } from "./spots";
 import { createTale, type Frames, smooth, type Tale } from "./tale";
@@ -51,7 +52,9 @@ export interface SceneOptions {
   fontFamily: string;
   /** For the commands. */
   codeFamily: string;
-  colors: { case: string; ink: string; plain: readonly [cap: string, legend: string]; enter: readonly [cap: string, legend: string] };
+  colors: { case: string; ink: string; plain: readonly [cap: string, legend: string]; enter: readonly [cap: string, legend: string]; letters: readonly (readonly [cap: string, legend: string])[] };
+  /** Who made all this, on the last keyboard of the story. */
+  author: { name: string; contacts: readonly string[] };
   /** Fewer triangles, a smaller texture and simpler shadows. */
   light: boolean;
   /** With small things on the floor around the keyboards. */
@@ -114,7 +117,7 @@ const TOO_MANY = 12;
 const ease = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 const mix = (from: number, to: number, t: number) => from + (to - from) * t;
 
-export async function createScene({ canvas, apps, layout, categories, fontFamily, codeFamily, colors, light, decorated, onLost }: SceneOptions) {
+export async function createScene({ canvas, apps, layout, categories, fontFamily, codeFamily, colors, author: { name, contacts }, light, decorated, onLost }: SceneOptions) {
   // Most plain keys say nothing, and the empty word is for them.
   const words = [...new Set(["", ...layout.plain.map((key) => key.legend), ...categories])];
   const [legends] = await Promise.all([drawLegends(apps, words, fontFamily, light ? 2048 : 4096), document.fonts.load(`condensed 600 48px ${codeFamily}`)]);
@@ -276,6 +279,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
   const space = layout.plain.reduce((widest, key) => (key.width > widest.width ? key : widest));
   const [spaceX, spaceZ] = centerOf({ ...space, width: 3 });
   const decor = decorated ? createDecor({ scene, keyboard: layout, start: { x: spaceX, z: spaceZ }, colors, font: fontFamily }) : null;
+  const author = decorated ? createAuthor({ scene, light, name, contacts, font: fontFamily, colors }) : null;
   let next: Tale | null = null;
   let frames: Frames | null = null;
   let shots: Shot[] = [];
@@ -314,6 +318,11 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     }
     if (shots.length === 0) {
       shots = tale.shots(frames, size);
+      const stands = tale.stands();
+      if (author && stands) {
+        author.put(stands.deck);
+        shots.push(author.shot(frames[4], size));
+      }
       furnish(frames);
     }
     stale = true;
@@ -458,7 +467,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     }
     if (tale.spring(step)) moved = busy = true;
     if (decor?.paint(step)) busy = true;
-    if (decor?.show(told > 2.96 && tale.enter.goal !== 0, step)) moved = busy = true;
+    if (decor?.show((told > 2.96 && tale.enter.goal !== 0) || !!author?.welcomes, step)) moved = busy = true;
+    if (told > 4 && author?.step(step, told > 4.985)) moved = busy = true;
     let colored = false;
     for (const [index, state] of states.entries()) {
       if (state.next) {
@@ -541,7 +551,8 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     aim();
     const going = smooth(settled);
     tale.place(told, going);
-    decor?.place(told, going, tale.cases(told), eye);
+    author?.place(told);
+    decor?.place(told, going, [...tale.cases(told), ...(author && told > 4 ? [author.block] : [])], eye, author?.typist);
     const walker = told > 0 ? decor?.walker : null;
     for (const [index, state] of states.entries()) {
       const key = places[index];
@@ -573,6 +584,18 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
 
   /** Where a point of the keyboard is on the canvas, in CSS pixels. */
   const project = (x: number, y: number, z: number) => projectBy(camera.matrixWorldInverse, size, new Vector3(x, y, z));
+
+  /** What a key takes up in the window. */
+  const spotOf = (x: number, z: number, width: number, depth: number, top: number) => {
+    const [left, right, far, near] = [project(x - width / 2, top, z), project(x + width / 2, top, z), project(x, top, z - depth / 2), project(x, 0, z + depth / 2)];
+    return {
+      x: (left.x + right.x) / 2,
+      y: (far.y + near.y) / 2,
+      width: Math.hypot(right.x - left.x, right.y - left.y),
+      height: near.y - far.y,
+      angle: (Math.atan2(right.y - left.y, right.x - left.x) * 180) / Math.PI,
+    };
+  };
 
   let listener: (() => void) | null = null;
   const lost = (event: Event) => {
@@ -639,7 +662,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       decor?.tint(color);
       invalidate();
     },
-    /** To a point of the story, from 0 on the first screen to 4 at Enter. */
+    /** To a point of the story, from 0 on the first screen to 4 at Enter and 5 at the name. */
     go(progress: number, now = false) {
       if (progress === wanted && !now) return;
       wanted = progress;
@@ -657,18 +680,46 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
     },
     /** Where Enter is, as soon as the small keyboard is closed. */
     enterSpot() {
-      if (told < 2.96 || !tale.enter.mesh) return null;
+      if (told < 2.96 || told > 4.4 || !tale.enter.mesh) return null;
       const { x, z, width } = tale.enter;
       // All that it takes up when it moves. A place that moves along would slip away from a pointer at its edge.
       const top = KEY_HEIGHT + POINTED;
-      const [left, right, far, near] = [project(x - width / 2, top, z), project(x + width / 2, top, z), project(x, top, z - 0.45), project(x, 0, z + 0.45)];
-      return {
-        x: (left.x + right.x) / 2,
-        y: (far.y + near.y) / 2,
-        width: Math.hypot(right.x - left.x, right.y - left.y),
-        height: near.y - far.y,
-        angle: (Math.atan2(right.y - left.y, right.x - left.x) * 180) / Math.PI,
-      };
+      return spotOf(x, z, width, 0.9, top);
+    },
+    /** Where the contacts are, once the camera is almost at them. */
+    contactSpots() {
+      if (!author || told < 4.9) return null;
+      const { x, z } = author.group.position;
+      return author.links.map((link) => spotOf(x + link.x, z + link.z, link.width, link.depth * 0.9, link.height + 0.15));
+    },
+    /** What the pointer does with a contact. */
+    pressContact(index: number, how: "off" | "over" | "down") {
+      author?.press(index, how);
+      invalidate();
+    },
+    /** The letter at a pixel, or none. */
+    letterAt(x: number, y: number): number | null {
+      if (!author || told < 4.6) return null;
+      lookThrough(x, y);
+      const far = (TOP - sight.origin.y) / sight.direction.y;
+      return author.letterAt(sight.origin.x + sight.direction.x * far, sight.origin.z + sight.direction.z * far);
+    },
+    pointLetter(index: number | null) {
+      if (author?.point(index)) invalidate();
+    },
+    holdLetter(index: number) {
+      author?.hold(index);
+      invalidate();
+    },
+    releaseLetters() {
+      author?.release();
+      invalidate();
+    },
+    /** For whoever types the name on a real keyboard. */
+    type(text: string) {
+      if (!author || told < 4.9) return;
+      for (const index of author.lettersOf(text)) author.hold(index);
+      invalidate();
     },
     /** Sideways, for a keyboard that is wider than the screen. */
     pan(target: number, now = false) {
@@ -773,6 +824,7 @@ export async function createScene({ canvas, apps, layout, categories, fontFamily
       canvas.removeEventListener("webglcontextlost", lost);
       tale.dispose();
       decor?.dispose();
+      author?.dispose();
       scene.traverse((object) => {
         if (!(object instanceof Mesh)) return;
         object.geometry.dispose();

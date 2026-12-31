@@ -26,12 +26,14 @@ export function Landing({ locale, wall }: { locale: Locale; wall: Wall }) {
           <div className="story">
             {/* The 3D scene moves in here when it tells the whole story. */}
             <div id={STAGE_ID} className="story-stage" />
-            <Hero />
-            <Story />
-            <Steps />
-            <DistroDock />
+            <div className="relative">
+              <Hero />
+              <Story />
+              <Steps />
+              <DistroDock />
+            </div>
+            <Signature locale={locale} />
           </div>
-          <Signature locale={locale} />
           <Facts locale={locale} />
         </main>
         <Footer locale={locale} />

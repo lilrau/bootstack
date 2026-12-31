@@ -1,4 +1,5 @@
 import { Color, Group, MeshStandardMaterial, type Scene } from "three";
+import type { Typist } from "./author";
 import { KEY_HEIGHT } from "./key-shape";
 import { type Block, FOOT } from "./pose";
 import { outside, type Spot } from "./spots";
@@ -168,7 +169,8 @@ export function createDecor({ scene, keyboard, start, colors, font }: { scene: S
     get walker() {
       return walked;
     },
-    place(told: number, settled: number, cases: readonly Block[], eye: Eye) {
+    /** `typist` is where it is on the last keyboard. */
+    place(told: number, settled: number, cases: readonly Block[], eye: Eye, typist: Typist | null = null) {
       for (const entry of still) {
         const { goal, from, thing } = entry;
         // What gets no place, or gets one again, sinks into the floor and comes out of it.
@@ -188,8 +190,9 @@ export function createDecor({ scene, keyboard, start, colors, font }: { scene: S
         bird.group.rotation.y = AT_REST;
         return;
       }
-      const step = Math.min(Math.floor(told), stops.length - 2);
-      const [here, there] = [stops[step], stops[step + 1]];
+      const step = Math.min(Math.floor(told), stops.length - (typist ? 1 : 2));
+      const here = stops[step];
+      const there = step === stops.length - 1 ? typist : stops[step + 1];
       if (!here || !there) return;
       const t = clamp(told - step);
       const far = Math.hypot(there.x - here.x, there.z - here.z);
@@ -210,17 +213,19 @@ export function createDecor({ scene, keyboard, start, colors, font }: { scene: S
       const share = clamp(step === 2 ? t / 0.88 : t) * hops;
       const air = far > 0.01 ? Math.abs(Math.sin(Math.PI * share)) : 0;
       const floorLevel = step === 3 ? KEY_HEIGHT : groundAt(spot, cases);
-      const goal: Point = { ...spot, y: floorLevel + air * HOP.height };
+      const typed = step === 4 && typist ? typist : null;
+      const goal: Point = { ...spot, y: floorLevel + air * HOP.height + (typed?.air ?? 0) };
       walked = left && settled < 1 ? { x: mix(left.x, goal.x, settled), y: mix(left.y, goal.y, settled) + Math.sin(Math.PI * settled) * 0.8, z: mix(left.z, goal.z, settled) } : goal;
       bird.group.position.set(walked.x, walked.y, walked.z);
       // Rests with an eye on the keys, and looks where it goes.
       const going = far > 0.01 ? Math.min(1, Math.sin(Math.PI * clamp(step === 2 ? t / 0.9 : t)) * 3) : 0;
       const heading = Math.atan2(there.x - here.x, there.z - here.z) * 0.7;
-      bird.group.rotation.set(0, mix(mix(AT_REST, 0.5, shows), heading, going), (Math.floor(share) % 2 === 0 ? 1 : -1) * air * 0.12);
+      bird.group.rotation.set(0, mix(mix(AT_REST, 0.5, shows) * (1 - Math.min(1, (typed?.air ?? 0) * 2)) + (typed?.heading ?? 0), heading, going), (Math.floor(share) % 2 === 0 ? 1 : -1) * air * 0.12);
       const [one, other] = bird.wings;
       const wave = Math.sin((waved / WAVING) * Math.PI * 6) * (1 - clamp(waved / WAVING)) * 0.45;
-      one.rotation.z = -WING - air * 0.7;
-      other.rotation.z = mix(WING + air * 0.7, 1.2 + wave, shows);
+      const flap = Math.max(air, typed?.air ?? 0) * 0.7;
+      one.rotation.z = -WING - flap;
+      other.rotation.z = mix(WING + flap, 1.2 + wave, shows);
     },
     dispose() {
       if (name) forgetWords(name.words);

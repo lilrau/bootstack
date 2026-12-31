@@ -45,6 +45,24 @@ describe("the penguin", () => {
     for (let told = 0.02; told <= 3; told += 0.02) expect(Math.abs(at(told).z - told * 30), `at ${told.toFixed(2)}`).toBeLessThanOrEqual(10);
   });
 
+  it("goes on to the keyboard of the author, and is on its first key when it starts to type", () => {
+    const { at, decor } = walk();
+    at(4);
+    const top = 1.12;
+    const keyboard = { left: -5, right: 5, far: 116, near: 121, height: top };
+    const typist = { x: -4, y: top, z: 117, air: 0, heading: 0 };
+    for (let told = 4; told <= 5; told += 0.02) {
+      decor.place(told, 1, [keyboard], eyeAt(told), typist);
+      expect(Math.abs((decor.walker?.z ?? 0) - told * 30), `at ${told.toFixed(2)}`).toBeLessThanOrEqual(35);
+    }
+    decor.place(5, 1, [keyboard], eyeAt(5), typist);
+    expect(decor.walker).toMatchObject({ x: -4, z: 117 });
+    expect(decor.walker?.y).toBeCloseTo(top);
+    // A hop to the next letter.
+    decor.place(5, 1, [keyboard], eyeAt(5), { ...typist, x: -3, air: 0.75 });
+    expect(decor.walker?.y).toBeCloseTo(top + 0.75);
+  });
+
   it("stays on its feet while somebody points at Enter", () => {
     const { at, decor } = walk();
     at(3);
