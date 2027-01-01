@@ -108,11 +108,21 @@ test("a large window is exactly the first screen, with every app of the 3D keybo
   await expect(canvas(page)).toHaveAttribute("data-ready", "true", { timeout: 40_000 });
   await settle(page);
   expect(await canvas(page).evaluate((element) => element.getBoundingClientRect().height)).toBe(720);
-  await page.getByRole("group", { name: "Web" }).getByRole("option").last().focus();
+  const last = page.getByRole("group", { name: "Web" }).getByRole("option").last();
+  await last.focus();
   const ring = await page.getByTestId("key-ring").boundingBox();
-  expect(ring?.y).toBeGreaterThan(300);
-  expect((ring?.y ?? 0) + (ring?.height ?? 0)).toBeLessThanOrEqual(720);
+  if (!ring) throw new Error("The key is not marked");
+  expect(ring.y).toBeGreaterThan(300);
+  expect(ring.y + ring.height).toBeLessThanOrEqual(720);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  // Here the scene lies behind the whole story, and nothing of that may take the click.
+  await page.mouse.move(ring.x + ring.width / 2, ring.y + ring.height / 2);
+  await settle(page);
+  const name = (await page.getByTestId("key-label").locator("span").first().textContent()) ?? "";
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(option(page, name)).toHaveAttribute("aria-selected", "true");
 });
 
 test("a click on the key of a category in the 3D keyboard picks all of its apps", async ({ page }) => {
@@ -159,7 +169,8 @@ test("the 3D keyboard tells the story down to the Enter key, which opens the bui
   expect(enter.width).toBeGreaterThan(200);
   const left = await page.evaluate(() => window.scrollY);
   await page.mouse.click(enter.x + enter.width / 2, enter.y + enter.height / 2);
-  await expect(page).toHaveURL(/dashboard/);
+  // Without a graphics card the scene leaves little time for the next page. With one this takes a third of a second.
+  await expect(page).toHaveURL(/dashboard/, { timeout: 20_000 });
   await expect(app(page, "git")).toBeChecked();
 
   // The way back ends at the same key, although the page is much shorter until the scene is there.

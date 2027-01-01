@@ -26,7 +26,7 @@ export function Landing({ locale, wall }: { locale: Locale; wall: Wall }) {
           <div className="story">
             {/* The 3D scene moves in here when it tells the whole story. */}
             <div id={STAGE_ID} className="story-stage" />
-            <div className="relative">
+            <div className="story-setup relative">
               <Hero />
               <Story />
               <Steps />

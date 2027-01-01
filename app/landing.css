@@ -697,6 +697,10 @@
   }
   /* The scene shows what the page says, so its flat version is only there for those who cannot see it. */
   .story[data-stage] {
+    /* It lies over the scene, and would take every click meant for a key. */
+    .story-setup {
+      pointer-events: none;
+    }
     .hero,
     .keyboard-area,
     .moment {
