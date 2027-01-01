@@ -225,18 +225,59 @@ accept only a strict alphabet for names, and all text is quoted.
 **The runtime is written in `runtime.sh`** and turned into a TypeScript module, so it gets real shell tooling and still loads
 in the browser. A test fails when the two differ.
 
+## Landing page
+
+**The page is one object.** The catalog is a keyboard with one key per app. The keys somebody presses leave it, land on rails by
+source, get the real commands in front of them, and end as a small keyboard whose Enter key is the way to the builder. The
+animation explains the product, so each step needs one title and one sentence. It replaced a wall of colored squares that
+nobody knew they could press, and six sections about features.
+
+**The page is signed with a keyboard, too.** After Enter the camera goes on to one last keyboard, where the penguin types the name of
+the author and the contacts are the keys of the last row. Its letters have the colors of the sources without meaning them: no app is
+near them, and by then the color of a key has said what it had to. The letters go down under a pointer and under the same keys of a
+real keyboard. Phones and people who want less motion see the same keyboard from above.
+
+**three.js is back, for the landing page only.** It is loaded after the text, never asked for by those who want less motion or
+less data, and never by a machine without a graphics card. Everything it shows exists in HTML first: the keyboard, the rails and
+the Enter key are real, and the scene is drawn over them. What the scene downloads is about 150 KB. It draws only while something
+moves, and fewer pixels when the graphics card cannot keep up.
+
+**Phones get the 3D keyboard, but not the 3D story.** On 390 pixels the commands on the rails would be too small to read. There
+the story is the HTML version, and scrolling makes the keys fall onto the rails.
+
+**The color of the floor is the distro.** That is why there is no light and dark theme here. The color of a picked key is still
+its source, a little brighter than in the builder. Picked keys always land on something dark: on the floor of their own color
+some had a contrast of 1.5 to 1.
+
+**The wheel has a speed limit inside the story.** It goes fast, but not past a step before that can be seen. The scroll bar is
+hidden for the same reason: the small index on the right says where the story is. Links, Page Down and the Tab key jump as ever.
+
+**Some things on the desk are there for fun.** A penguin, a cup, a stick with the name of the distro. The plan was to show
+nothing that does not explain something, and the page was poorer for it. They keep out of the way of keys and texts, and the
+penguin points at Enter.
+
+**The commands on the rails are shortened, and the page says so.** The planner does not fit into the page, so the start of each
+command is taken from it when the site is built. A test compares them with real plans on every distro.
+
+**English at `/`, Portuguese at `/pt`,** without redirecting anybody. A missing phrase is a type error. The builder speaks English
+only, and the Portuguese page says that next to its button. Each language has its own root layout, because only that can set the
+language of the document, so a change of language loads a page. The choice of apps survives it in the tab.
+
+**The pictures for shared links are taken from the page** by `scripts/build-og-image.mjs`, on a machine with a graphics card.
+
 ## Interface
 
 **The only colors are the sources.** Blue for the distro, cyan for a vendor, green for Flathub, yellow for the AUR, orange for
 Snap, red for a script piped from the internet. Everything else is graphite. The accent is ink. Some of these colors are close
-for color-blind people, so wherever a source matters for a choice its word is next to the square. The wall and the small maps are
-overviews: the wall has a legend, and names each source on hover, focus and tap.
+for color-blind people, so wherever a source matters for a choice its word is next to the square. The small maps are overviews.
+The keyboard of the landing page names the source of a key on hover, focus and tap.
 
 **A source has one name.** The core holds it, with the distro in it where one is known: "Fedora repositories", "Vendor
 repository", "Official script". The web app, the CLI and the terminal app all take it from there.
 
-**Two typefaces, chosen from screenshots of four pairs.** Special Gothic has a width axis, so headlines and interface are one
-family. Martian Mono, condensed, keeps package names readable at 11 pixels. Both are loaded through `next/font`.
+**Two typefaces in the builder, chosen from screenshots of four pairs.** Special Gothic has a width axis, so headlines and interface are one
+family. Martian Mono, condensed, keeps package names readable at 11 pixels. The landing page writes in National Park, which looks
+engraved into keys, and shares the second one.
 
 **A list, not cards.** 250 apps in rows of 40 pixels can be scanned, walked with `j` and `k`, and compared by source. Cards
 showed 12.
@@ -267,8 +308,8 @@ scroll areas and needs native behavior.
 **An app shows its logo, or the one of the project it belongs to, never a picture that only looks alike.** Simple Icons covers 147
 apps. Another 92 come from the projects themselves or from open collections, redrawn as one shape;
 `scripts/brand-icons/sources.json` says where each one is from. Eleven projects have no logo, ripgrep on purpose, and show their
-initials. On the wall of the landing page the logos lose their brand colors,
-because there the color of a square already says where the app comes from. A logo shows up wherever an app is named in a list or
+initials. On the keyboard of the landing page the logos lose their brand colors,
+because there the color of a key already says where the app comes from. A logo shows up wherever an app is named in a list or
 on a button. The small squares of the setup bar and the map stay plain: at that size a logo is noise.
 
 **Logos are only as exact as a sharp screen can show.** The build rounds them to 1/40 of a unit and draws curves as straight lines
@@ -289,7 +330,7 @@ Removed, because it said or promised something untrue:
   product's template, and links and buttons that led nowhere
 - The "leaner, more bare-bones build" banner
 
-The landing now shows data computed from the catalog and output from real runs. The four original messages (multi-distro, app
+The landing now shows data computed from the catalog and the real planner. The four original messages (multi-distro, app
 selection, instant script, security), the contribution section and the author's contacts are kept. "Hire me" and "Just chat",
 which did nothing, became working contact links.
 
@@ -298,4 +339,4 @@ Removed for other reasons:
 - The three ASCII canvas animations. They redrew every frame while the page was open and used a fixed black that disappears in
   the dark theme. The hero now shows the product instead
 - Instrument Serif, which a CSS mistake kept from ever rendering, and a 4 MB font file
-- 50+ unused shadcn/ui components and unused dependencies such as Expo, React Native and three.js. All remain in the git history
+- 50+ unused shadcn/ui components and unused dependencies such as Expo and React Native. All remain in the git history

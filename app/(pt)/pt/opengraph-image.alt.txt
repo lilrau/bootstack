@@ -1,0 +1,1 @@
+(Re)construa o Linux sem começar do zero. Abaixo, um pequeno teclado 3D só com as teclas de nove apps escolhidos, cada uma na cor de onde o app vem. Um pinguim está de pé na barra de espaço, e a tecla Enter, bem grande, diz "Abrir o builder".

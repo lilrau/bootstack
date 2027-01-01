@@ -3,6 +3,11 @@
 // lib/brand-icons.generated.json (which app uses which symbol and color).
 // Run after adding apps to the catalog: node scripts/build-brand-icons.mjs
 //
+// Also draws the logos of all apps into public/key-logos.webp, for the keys of the
+// landing page. Drawn as vectors, a logo of the size of a key makes Chrome lose the
+// graphics card on some drivers ("GrDirectContext abandoned due to flush failure"),
+// and with it WebGL for the whole page. A picture does not go that way.
+//
 // Logos come from Simple Icons. The ones it does not have are in scripts/brand-icons,
 // one file per app ID with a single path in a 24x24 box, and sources.json says where
 // each of them is from.
@@ -146,7 +151,11 @@ ${credits.join("\n")}
 -->`;
 if (notice.slice(4, -3).includes("--")) throw new Error("A source in scripts/brand-icons/sources.json has two hyphens in a row, which would end the credits in the file");
 
-const symbols = [...used.values()].sort((a, b) => a.slug.localeCompare(b.slug, "en")).map(logoSymbol);
+const sorted = [...used.values()].sort((a, b) => a.slug.localeCompare(b.slug, "en"));
+const symbols = sorted.map(logoSymbol);
+const side = Math.ceil(Math.sqrt(sorted.length));
+for (const app of Object.values(result.apps)) app.cell = sorted.findIndex(({ slug }) => slug === app.symbol);
+result.side = side;
 const outputs = [
   [new URL("public/brand-icons.svg", root), `<svg xmlns="http://www.w3.org/2000/svg">\n${notice}\n${symbols.join("\n")}\n</svg>\n`],
   [new URL("lib/brand-icons.generated.json", root), `${JSON.stringify(result, null, 2)}\n`],
@@ -158,4 +167,31 @@ for (const [url, content] of outputs) {
     process.exitCode = 1;
   }
 }
+if (!checkOnly) {
+  const { chromium } = await import("@playwright/test");
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  const picture = await page.evaluate(drawPicture, { logos: sorted.map(({ path, evenodd }) => ({ path, evenodd })), side, cell: 64 });
+  await browser.close();
+  writeFileSync(new URL("public/key-logos.webp", root), Buffer.from(picture, "base64"));
+}
 console.log(`${Object.keys(result.apps).length} of ${CATALOG.length} apps have a brand icon, ${used.size} symbols`);
+
+/** Runs in the browser. White on nothing, because only the shape counts. */
+async function drawPicture({ logos, side, cell }) {
+  const canvas = new OffscreenCanvas(side * cell, side * cell);
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.fillStyle = "#fff";
+  // A pixel of space around each, so that no neighbor shows when it is scaled down.
+  const scale = (cell - 4) / 24;
+  for (const [index, { path, evenodd }] of logos.entries()) {
+    context.setTransform(scale, 0, 0, scale, (index % side) * cell + 2, Math.floor(index / side) * cell + 2);
+    context.fill(new Path2D(path), evenodd ? "evenodd" : "nonzero");
+  }
+  // Eight levels of transparency look the same on a key and make the file a third as large.
+  const drawn = context.getImageData(0, 0, canvas.width, canvas.height);
+  for (let at = 0; at < drawn.data.length; at += 4) drawn.data.set([255, 255, 255, Math.round((drawn.data[at + 3] / 255) * 7) * (255 / 7)], at);
+  context.putImageData(drawn, 0, 0);
+  const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: "image/webp", quality: 1 })).arrayBuffer());
+  return btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+}

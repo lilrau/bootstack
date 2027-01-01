@@ -4,9 +4,7 @@ test("the whole journey works on a phone", async ({ page }) => {
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   await page.goto("/");
   expect(await overflow(), "sideways scroll").toBe(0);
-  await page.getByRole("button", { name: "Menu" }).click();
-  await page.getByRole("menuitem", { name: "Catalog" }).click();
-  await expect(page.locator("#catalog")).toBeInViewport();
+  await expect(page.locator(".hero").getByRole("link", { name: "Open the builder" })).toBeInViewport({ ratio: 1 });
 
   await page.goto("/dashboard");
   await expect(page.getByText("Your setup is empty")).toBeVisible();
@@ -35,9 +33,9 @@ test("the whole journey works on a phone", async ({ page }) => {
 });
 
 test("the header fits phones and tablets, also with a longer button", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/pt");
   const header = page.getByRole("banner");
-  const button = header.getByRole("link", { name: /^(Build your setup|Continue with)/ });
+  const button = header.getByRole("link", { name: /^(Open the builder|Continue with|Abrir o builder|Continuar com)/ });
   const fits = async () => {
     for (const width of [320, 360, 375, 390, 768, 800, 1024]) {
       await page.setViewportSize({ width, height: 800 });
@@ -50,14 +48,14 @@ test("the header fits phones and tablets, also with a longer button", async ({ p
   };
   await fits();
   // A dozen, for the widest text that is likely.
-  for (const square of (await page.getByRole("option").all()).slice(0, 12)) await square.tap();
-  await expect(button).toHaveText("Continue with 12 apps");
+  for (const key of (await page.locator("[data-app]").all()).slice(0, 12)) await key.tap();
+  await expect(button).toHaveText("Continuar com 12 apps");
   await fits();
 });
 
-test("a tap on the wall names the source for as long as it takes to read it", async ({ page }) => {
+test("a tap on a key names the source for as long as it takes to read it", async ({ page }) => {
   await page.goto("/");
-  const label = page.getByTestId("wall-label");
+  const label = page.getByTestId("key-label");
   const firefox = page.getByRole("option", { name: /^Firefox,/ });
   await firefox.tap();
   await expect(firefox).toHaveAttribute("aria-selected", "true");
@@ -70,14 +68,62 @@ test("a tap on the wall names the source for as long as it takes to read it", as
   await expect(label).toBeHidden();
 });
 
-test("a section chosen in the menu gets the focus", async ({ page }) => {
+test("the keys are big enough for a finger", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Menu" }).press("Enter");
-  await page.getByRole("menuitem", { name: "Terminal" }).press("Enter");
-  await expect(page.getByRole("menu")).toBeHidden();
-  await expect(page.locator("#terminal")).toBeInViewport();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Copy the command" })).toBeFocused();
+  // The gaps belong to the keys, so what counts is how far apart they are.
+  const [first, right, below] = await Promise.all([0, 1, 2].map((index) => page.locator("[data-app]").nth(index).boundingBox()));
+  expect((right?.x ?? 0) - (first?.x ?? 0)).toBeGreaterThanOrEqual(44);
+  expect((below?.y ?? 0) - (first?.y ?? 0)).toBeGreaterThanOrEqual(44);
+});
+
+test("the key of a category picks its apps and brings them into view", async ({ page }) => {
+  await page.goto("/pt");
+  const games = page.getByRole("group", { name: "Jogos" });
+  await expect(games.getByRole("option", { name: /^Steam,/ })).not.toBeInViewport();
+  // Whoever slides the keyboard a little sees the next names. This is about the last step.
+  await page.locator(".keyboard-scroll").evaluate((area) => area.scrollTo({ left: 1450 }));
+  await games.getByText("Jogos").tap();
+  await expect(games.getByRole("option", { name: /^Steam,/ })).toBeInViewport({ ratio: 1 });
+  await expect(games.locator('[data-app]:not([aria-disabled])[aria-selected="false"]')).toHaveCount(0);
+  await expect(games.getByRole("option", { name: /^Jogos:/ })).toHaveAttribute("aria-selected", "true");
+});
+
+test("on a phone held sideways the distros are in the header, and cover nothing", async ({ page }) => {
+  await page.goto("/pt");
+  for (const key of (await page.locator("[data-app]").all()).slice(0, 12)) await key.tap();
+  for (const [width, height] of [
+    [568, 320],
+    [667, 375],
+    [844, 390],
+    [932, 430],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const boxes = await page.locator('header a, .dock-case, .hero h1, .hero a, .hero-copy button').evaluateAll((all) =>
+      all.flatMap((element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return right > left ? [{ name: element.textContent || element.ariaLabel || element.className, left, right, top, bottom }] : [];
+      }),
+    );
+    expect(boxes.length).toBeGreaterThan(6);
+    for (const [index, one] of boxes.entries()) {
+      expect(one.right, `${one.name} at ${width}px`).toBeLessThanOrEqual(width);
+      for (const other of boxes.slice(index + 1)) {
+        const apart = one.right <= other.left || other.right <= one.left || one.bottom <= other.top || other.bottom <= one.top;
+        expect(apart, `${one.name} and ${other.name} at ${width}px`).toBe(true);
+      }
+    }
+    // Something of the keyboard has to be there, or nobody would look for it.
+    expect((await page.locator(".keyboard-area").boundingBox())?.y).toBeLessThan(height - 20);
+  }
+});
+
+test("a long list of apps does not keep a phone from the script", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("[data-app]:not([aria-disabled])").evaluateAll((keys) => (keys as HTMLElement[]).slice(0, 80).forEach((key) => key.click()));
+  await expect(page.getByRole("banner").getByRole("link", { name: "Continue with 80 apps" })).toBeVisible();
+  const { height } = (await page.locator("#plan").boundingBox()) ?? { height: Infinity };
+  expect(height).toBeLessThan(2400);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 
 test("importing a list fits a phone", async ({ page }) => {

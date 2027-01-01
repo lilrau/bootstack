@@ -22,7 +22,7 @@ const exportItem = (page: Page, name: string | RegExp) => async () => {
 
 test("main journey: pick apps, read the plan, change a source, download the script", async ({ page }, info) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Build your setup" }).first().click();
+  await page.getByRole("link", { name: "Open the builder" }).first().click();
   await expect(page.getByText("Nothing chosen yet")).toBeVisible();
 
   await switchDistro(page, "Debian");

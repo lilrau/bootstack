@@ -7,6 +7,8 @@ export const test = base.extend<{ problems: string[] }>({
     async ({ page }, use) => {
       const problems: string[] = [];
       page.on("console", (message) => {
+        // Chrome says this about itself when it draws WebGL without a graphics card.
+        if (message.text().includes("GPU stall due to ReadPixels")) return;
         if (message.type() === "error" || message.type() === "warning") problems.push(`console: ${message.text()}`);
       });
       page.on("pageerror", (error) => problems.push(`exception: ${error.message}`));

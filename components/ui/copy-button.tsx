@@ -11,9 +11,12 @@ interface CopyButtonProps extends Omit<ComponentProps<typeof Button>, "onClick" 
   label: string;
   /** Show only the icon; the label is still announced. */
   iconOnly?: boolean;
+  /** What it says after a click. */
+  copied?: string;
+  failed?: string;
 }
 
-export function CopyButton({ value, label, iconOnly = false, ...props }: CopyButtonProps) {
+export function CopyButton({ value, label, iconOnly = false, copied = "Copied", failed = "Could not copy", ...props }: CopyButtonProps) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -23,7 +26,7 @@ export function CopyButton({ value, label, iconOnly = false, ...props }: CopyBut
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState("idle"), 2000);
   };
-  const text = state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : label;
+  const text = state === "copied" ? copied : state === "failed" ? failed : label;
   return (
     <Button onClick={onClick} {...(iconOnly ? { "aria-label": text } : {})} {...props}>
       {state === "copied" ? <Check /> : state === "failed" ? <TriangleAlert /> : <Copy />}

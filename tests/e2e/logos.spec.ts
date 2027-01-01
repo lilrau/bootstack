@@ -42,3 +42,41 @@ test("the shortened logos look like the originals", async ({ page }) => {
   }, logos);
   expect(different).toEqual([]);
 });
+
+test("the picture with the logos for the keys is up to date", async ({ page }) => {
+  const sprite = readFileSync("public/brand-icons.svg", "utf8");
+  const { apps, side } = JSON.parse(readFileSync("lib/brand-icons.generated.json", "utf8")) as { apps: Record<string, { symbol: string; cell: number }>; side: number };
+  const logos = Object.values(apps).map(({ symbol, cell }) => {
+    const shape = new RegExp(`<symbol id="${symbol}" [^>]+><path ([^>]+)/></symbol>`).exec(sprite)?.[1] ?? "";
+    return { symbol, cell, path: / ?d="([^"]+)"/.exec(shape)?.[1] ?? "", evenodd: shape.includes("evenodd") };
+  });
+  const picture = `data:image/webp;base64,${readFileSync("public/key-logos.webp").toString("base64")}`;
+  const different = await page.evaluate(
+    async ({ logos, side, picture }) => {
+      const image = new Image();
+      image.src = picture;
+      await image.decode();
+      const size = image.width / side;
+      const context = new OffscreenCanvas(size, size).getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("No canvas");
+      const shown = (draw: () => void) => {
+        context.resetTransform();
+        context.clearRect(0, 0, size, size);
+        draw();
+        return context.getImageData(0, 0, size, size).data.filter((_, index) => index % 4 === 3);
+      };
+      return logos.flatMap(({ symbol, cell, path, evenodd }) => {
+        const inPicture = shown(() => context.drawImage(image, -(cell % side) * size, -Math.floor(cell / side) * size));
+        const inSprite = shown(() => {
+          // The box of a logo in the sprite is 960 units wide, and there are two pixels of space around it here.
+          context.setTransform((size - 4) / 960, 0, 0, (size - 4) / 960, 2, 2);
+          context.fill(new Path2D(path), evenodd ? "evenodd" : "nonzero");
+        });
+        const changed = inPicture.filter((alpha, index) => Math.abs(alpha - (inSprite[index] ?? 0)) > 128).length;
+        return changed > 8 || !inPicture.some((alpha) => alpha > 0) ? [`${symbol}: ${changed} pixels`] : [];
+      });
+    },
+    { logos, side, picture },
+  );
+  expect(different, "Run: pnpm icons").toEqual([]);
+});

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./landing.css";
 
 @custom-variant dark (&:is(.dark *));
 /* A phone on its side, or a small window zoomed in: bars that stay in place would leave no room for the list. */
@@ -217,52 +218,6 @@
   }
   .cell[data-on]::before {
     transform: scale(1);
-  }
-}
-
-/* The wall of the landing page: the whole catalog, recolored by a wave when the distro changes. */
-@layer components {
-  .wall-cell {
-    display: grid;
-    width: 28px;
-    height: 28px;
-    place-items: center;
-    border-radius: 3px;
-    background: var(--src);
-    color: var(--on-src);
-    font: 500 11px/1 var(--font-mono);
-    font-stretch: 75%;
-    cursor: pointer;
-    transition:
-      background-color 260ms var(--ease-out) calc(var(--i) * 2ms),
-      opacity 180ms var(--ease-out),
-      box-shadow 140ms var(--ease-out);
-    animation: cell-in 320ms var(--ease-out) calc(var(--i) * 3ms) backwards;
-  }
-  .wall-cell > svg {
-    width: 18px;
-    height: 18px;
-    fill: currentColor;
-  }
-  .wall-cell[data-source="none"] {
-    background: transparent;
-    color: var(--faint);
-    box-shadow: inset 0 0 0 1px var(--edge);
-  }
-  .wall-cell:hover {
-    box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--src);
-  }
-  .wall-cell[aria-selected="true"] {
-    box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--ink);
-  }
-  /* Further out than the ring of a chosen one, and on top of the squares it reaches. */
-  .wall-cell:focus-visible {
-    z-index: 1;
-    outline-offset: 5px;
-  }
-  /* Once something is chosen, the rest steps back. */
-  [data-choosing] .wall-cell:not([aria-selected="true"], :hover, :focus-visible) {
-    opacity: 0.38;
   }
 }
 
